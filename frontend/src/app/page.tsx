@@ -7,7 +7,7 @@ import {
   Layers, Lock, Unlock, History
 } from "lucide-react";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE = "https://gitlab-ai-content-engine-api-kbsz.onrender.com";
 
 export default function GitLabContentEnginePage() {
   const [activeTab, setActiveTab] = useState<"intake" | "context" | "workflow" | "editor" | "library" | "dashboard">("intake");

@@ -42,11 +42,11 @@ The implementation includes an optional LiteLLM path, but live LLM drafting is d
 
 ## 4. Retrieval and source grounding
 
-The current retrieval implementation uses keyword overlap against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Its relevance score is a heuristic keyword-overlap indicator; it is not an embedding similarity score, calibrated confidence, or a guarantee that a source supports a claim.
+The current retrieval implementation uses lexical Jaccard matching against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Style guides are excluded from technical evidence retrieval. A relevance score is only a ranking signal; it is not an embedding similarity score, calibrated confidence, or proof that a source supports a claim.
 
-The context pack keeps extracted input facts separate from retrieved knowledge entries. Citations identify the supplied input or seeded knowledge item used by the draft. Reviewers should verify that each citation actually supports the associated statement.
+The context pack keeps intake statements separate from curated reference facts. The release-note demo uses official GitLab caching documentation and GitLab 16.0 release notes. Technical statements in the deterministic draft are generated from curated reference facts with source URLs; generic or unrelated style references are not presented as technical evidence.
 
-**Current limitation:** This is not a production vector database or a live search of GitLab documentation. Semantic embeddings, a managed vector store, and continuously synchronized official documentation are future improvements.
+**Current limitation:** The app does not fetch or crawl GitLab documentation at generation time. The knowledge base is a curated local snapshot and may become stale. Reviewers must open the linked official sources and verify current applicability before approval. This is not a production vector database or continuously synchronized documentation system.
 
 ## 5. Human review and governance
 

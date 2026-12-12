@@ -20,7 +20,7 @@ The application is a prototype and should not be represented as a production Git
 ## 2. Main product areas
 
 1. **Content Intake:** Collects title, content type, product area, audience, channel, owner, reviewer, and raw technical input.
-2. **Context Builder:** Extracts input facts, identifies selected missing details, and retrieves potentially relevant entries from the seeded knowledge library.
+2. **Context Builder:** Separates unverified intake statements from curated source-backed facts, identifies missing evidence, and retrieves relevant technical entries from the seeded knowledge library.
 3. **Agent Workflow Console:** Displays the five sequential processing stages and their execution trace.
 4. **Review-Ready Draft Editor:** Displays and edits generated Markdown, records a review decision, and exposes selective rerun controls.
 5. **Style & Knowledge Library:** Displays the seeded style guidance and reference entries.
@@ -36,17 +36,17 @@ The backend implements five sequential agent-style stages:
 4. **Tone Optimizer:** Applies editorial and channel-specific writing guidance.
 5. **Publishing Coordinator:** Adds document metadata and prepares the output for review/export.
 
-The implementation can call an LLM through LiteLLM when a model API key is configured. If that call fails or no key is configured, it uses a deterministic grounded fallback. The fallback is not an LLM-generated response.
+The implementation includes an optional LiteLLM path, but live LLM drafting is disabled by default. Set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key to opt in. The default deterministic path uses only curated source-backed facts and avoids turning unsupported intake claims into technical statements.
 
 **Orchestration note:** These stages are implemented as sequential Python methods. The repository does not currently use the CrewAI framework itself.
 
 ## 4. Retrieval and source grounding
 
-The current retrieval implementation uses keyword overlap against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Its relevance score is a heuristic keyword-overlap indicator; it is not an embedding similarity score, calibrated confidence, or a guarantee that a source supports a claim.
+The current retrieval implementation uses lexical Jaccard matching against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Style guides are excluded from technical evidence retrieval. A relevance score is only a ranking signal; it is not an embedding similarity score, calibrated confidence, or proof that a source supports a claim.
 
-The context pack keeps extracted input facts separate from retrieved knowledge entries. Citations identify the supplied input or seeded knowledge item used by the draft. Reviewers should verify that each citation actually supports the associated statement.
+The context pack keeps intake statements separate from curated reference facts. The release-note demo uses official GitLab caching documentation and GitLab 16.0 release notes. Technical statements in the deterministic draft are generated from curated reference facts with source URLs; generic or unrelated style references are not presented as technical evidence.
 
-**Current limitation:** This is not a production vector database or a live search of GitLab documentation. Semantic embeddings, a managed vector store, and continuously synchronized official documentation are future improvements.
+**Current limitation:** The app does not fetch or crawl GitLab documentation at generation time. The knowledge base is a curated local snapshot and may become stale. Reviewers must open the linked official sources and verify current applicability before approval. This is not a production vector database or continuously synchronized documentation system.
 
 ## 5. Human review and governance
 
@@ -122,7 +122,7 @@ python -m pytest -v
 
 - Replace keyword-overlap retrieval with tested embedding-based retrieval and a maintained source corpus.
 - Add authenticated users and server-side role authorization.
-- Add stronger claim-to-source verification and adversarial tests for unsupported content.
+- Add live source retrieval and claim-to-source entailment checks; the current curated reference snapshot is not a live verifier.\n- Expand adversarial tests for unsupported content and run the live end-to-end workflow against the deployed services.
 - Use production database migrations and persistent managed storage.
 - Add GitLab OAuth/API integration for real merge request creation; the current export prepares a payload and does not create a live GitLab merge request.
 - Calculate all dashboard measurements from observed execution data and label unavailable measurements clearly.

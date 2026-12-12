@@ -46,7 +46,7 @@ class ContextPackRequest(BaseModel):
 
 class WorkflowRunRequest(BaseModel):
     job_id: str
-    prompt_version: str = Field(default="v1.2-gitlab-gov")
+    prompt_version: str = Field(default="v1.3-source-grounded")
 
 class ReviewActionRequest(BaseModel):
     reviewer: str

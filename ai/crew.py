@@ -25,11 +25,25 @@ class GitLabMultiAgentEngine:
         retrieved = self.retriever.retrieve(
             query=f"{job['title']} {job['product_area']} {job['raw_inputs'][:300]}",
             content_type=job["content_type"],
-            top_k=3
+            top_k=5
         )
         lines = [ln.strip() for ln in job["raw_inputs"].splitlines() if ln.strip()]
-        # Intake text is user-provided evidence, not independently verified product truth.
-        extracted_facts = [f"Provided claim (not independently verified): {ln} [SRC-INPUT]" for ln in lines[:8]]
+        # Intake text is user-provided context. It is never promoted to verified product truth.
+        extracted_facts = [
+            f"Provided claim or instruction (not independently verified): {ln} [SRC-INPUT]"
+            for ln in lines[:8]
+        ]
+
+        verified_reference_facts: List[Dict[str, str]] = []
+        for reference in retrieved:
+            if not reference.get("source_url"):
+                continue
+            for claim in reference.get("verified_claims", []):
+                verified_reference_facts.append({
+                    "claim": claim,
+                    "source_id": reference["source_id"],
+                    "source_url": reference["source_url"],
+                })
 
         gaps: List[str] = []
         raw_lower = job["raw_inputs"].lower()
@@ -39,41 +53,59 @@ class GitLabMultiAgentEngine:
             if link.startswith(("https://docs.gitlab.com/", "https://gitlab.com/gitlab-org/"))
         ]
 
-        if not specific_sources:
-            gaps.append("Technical claims have no specific authoritative source URL attached; verify each claim against official GitLab documentation or an approved merge request.")
+        if not verified_reference_facts:
+            gaps.append("No curated official technical reference with source-backed claims was retrieved. Do not publish technical assertions from intake text alone.")
+        if source_links and not specific_sources:
+            gaps.append("The supplied links are generic or non-authoritative; provide links to the exact official documentation page or merge request.")
         if re.search(r"\bMR\s*!?\d+|merge request\s*!?\d+", raw_lower, re.IGNORECASE):
             gaps.append("The cited merge request number and its stated change have not been independently checked against the merge request.")
-        if re.search(r"\b(?:17\.\d+|\d+ fallback keys|up to \d+|no breaking changes|premium|ultimate|free)\b", raw_lower):
-            gaps.append("Version, tier, numeric-limit, and compatibility claims require direct source confirmation; intake text alone is not verification.")
+        if re.search(r"\b(?:\d{1,2}\.\d+|up to \d+|\d+ fallback keys|no breaking changes|premium|ultimate|free|runner \d)\b", raw_lower):
+            gaps.append("Version, tier, numeric-limit, breaking-change, and Runner compatibility claims require direct source confirmation; intake text alone is not verification.")
         if not retrieved:
-            gaps.append("No relevant knowledge-base reference was retrieved. Do not use unrelated style or API references as technical evidence.")
+            gaps.append("No relevant technical knowledge-base reference was retrieved; style guidance is not technical evidence.")
+        if re.search(r"\b(?:maybe|possibly|might|could)\b|\bslack\b", raw_lower):
+            gaps.append("Speculative or informal-source statements require an authoritative source and must not be presented as confirmed outcomes.")
+        if re.search(r"--[a-z0-9][a-z0-9-]*", raw_lower):
+            gaps.append("A CLI flag or configuration identifier was supplied without a supporting official reference; verify its exact name and behavior.")
         if len(job["raw_inputs"].strip()) < 60:
             gaps.append("Brief input context; request an approved implementation specification or merge request diff.")
 
-        # This is a conservative evidence-coverage heuristic, not a factual confidence score.
-        confidence = 0.35 if gaps else 0.50
-
+        # This deliberately remains a low heuristic, not a probability that claims are true.
+        evidence_coverage = 0.50 if verified_reference_facts and not gaps else 0.35
         return {
             "job_id": job["id"],
             "normalized_summary": f"Structured context package for {job['content_type']} in {job['product_area']} targeting {job['audience']}.",
             "extracted_technical_facts": extracted_facts,
+            "verified_reference_facts": verified_reference_facts,
             "identified_gaps": gaps,
             "retrieved_references": retrieved,
+            "verification_status": "curated_reference_snapshot" if verified_reference_facts else "unverified",
             "applied_style_rules": [
                 "Use active voice, present tense, and second-person ('you').",
-                "Treat [SRC-INPUT] as user-provided claims, not independent verification.",
-                "Never describe a claim as verified unless a specific authoritative source supports it.",
+                "Treat [SRC-INPUT] as user-provided text, never as independent verification.",
+                "Only cite technical claims supported by a curated reference with an official source URL.",
+                "Lexical retrieval relevance is not evidence that a source supports a claim.",
+                "Style guides may inform tone but must never be cited as technical evidence.",
                 "Do not infer missing implementation details or fabricate configuration examples.",
-                "Flag missing tiers, endpoints, or unverified claims explicitly."
+                "Human technical review is mandatory before approval or export."
             ],
-            "source_confidence": confidence
+            "source_confidence": evidence_coverage,
+            "evidence_coverage": evidence_coverage,
         }
 
     def run_full_workflow(self, job: Dict[str, Any], context_pack: Dict[str, Any]) -> Dict[str, Any]:
         start_time = time.time()
         stage_logs: List[Dict[str, Any]] = []
 
-        if self.api_key and not self.api_key.startswith("PASTE_"):
+        # Live LLM drafting is opt-in. The deterministic source-grounded path is the default.
+        live_llm_enabled = os.getenv("ENABLE_LIVE_LLM_DRAFTING", "false").lower() in {"1", "true", "yes"}
+        if (
+            self.api_key
+            and not self.api_key.startswith("PASTE_")
+            and live_llm_enabled
+            and context_pack.get("verified_reference_facts")
+            and not context_pack.get("identified_gaps")
+        ):
             try:
                 return self._execute_live_llm_agents(job, context_pack, start_time)
             except Exception as exc:
@@ -228,17 +260,58 @@ class GitLabMultiAgentEngine:
         start_time: float,
         stage_logs: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
-        refs = context_pack["retrieved_references"]
-        primary_ref = refs[0]["source_id"] if refs else "SRC-INPUT"
-        facts_bullets = "\n".join(f"- {fact}" for fact in context_pack["extracted_technical_facts"])
-        gaps = context_pack["identified_gaps"]
+        all_references = context_pack.get("retrieved_references", [])
+        refs = [
+            reference for reference in all_references
+            if reference.get("source_url") and reference.get("verified_claims")
+        ]
+        verified_facts = context_pack.get("verified_reference_facts", [])
+        gaps = list(context_pack.get("identified_gaps", []))
+
+        fact_lines = []
+        seen_claims = set()
+        for fact in verified_facts:
+            claim = fact.get("claim", "").strip()
+            source_id = fact.get("source_id", "")
+            if claim and source_id and (claim, source_id) not in seen_claims:
+                fact_lines.append(f"- {claim} [{source_id}]")
+                seen_claims.add((claim, source_id))
+        if not fact_lines:
+            fact_lines = ["- No source-backed technical facts are available for this request. Do not publish technical claims until an authoritative source is added."]
+
+        example = next((ref.get("code_example") for ref in refs if ref.get("code_example")), None)
+        if example:
+            implementation_section = (
+                "The following example is included from the linked GitLab caching documentation. "
+                "Adapt the cache key and paths to your project. [SRC-DOC-103]\n\n"
+                "YAML example:\n\n" + chr(96) * 3 + "yaml\n" + example.strip() + "\n" + chr(96) * 3
+            )
+        else:
+            implementation_section = (
+                "No copy-paste configuration is included because the retrieved references do not "
+                "contain a verified example for this request. Add an approved implementation example "
+                "before publishing."
+            )
 
         warning_block = ""
         if gaps:
-            gap_items = "\n".join(f"- **[NEEDS SME CONFIRMATION]** {g}" for g in gaps)
+            gap_items = "\n".join(f"- **[NEEDS SME CONFIRMATION]** {gap}" for gap in gaps)
             warning_block = f"\n## Reviewer Verification Flags\n{gap_items}\n"
 
         slug = re.sub(r"[^a-z0-9]+", "-", job["title"].lower()).strip("-")
+        reference_lines = []
+        for reference in refs:
+            source_id = reference["source_id"]
+            source_title = reference["title"]
+            source_url = reference["source_url"]
+            relevance = round(float(reference.get("relevance_score", 0)) * 100)
+            reference_lines.append(
+                f"- [{source_id}]({source_url}) — {source_title}. "
+                f"Lexical relevance: {relevance}% (ranking signal only; not factual confidence)."
+            )
+        if not reference_lines:
+            reference_lines = ["- No source-backed technical reference was retrieved."]
+
         final_md = (
             f'---\ntitle: "{job["title"]}"\nstage: "{job["product_area"]}"\n'
             f'content_type: "{job["content_type"]}"\naudience: "{job["audience"]}"\n'
@@ -246,25 +319,31 @@ class GitLabMultiAgentEngine:
             f'prompt_version: "{PROMPT_VERSION}"\n---\n\n'
             f'# {job["title"]}\n\n'
             f'## Overview\n'
-            f'This draft summarizes supplied claims about **{job["product_area"]}** '
-            f'designed for **{job["audience"]}** `[{primary_ref}]` `[SRC-INPUT]`.\n\n'
-            f'## Key Technical Details\n{facts_bullets}\n\n'
-            f'## Implementation & Usage\n'
-            f'The supplied technical input does not include configuration changes, version prerequisites, or implementation commands. Do not infer or invent these details. Request an approved merge request diff or implementation specification before publishing step-by-step instructions. `[SRC-INPUT]`\n\n'
+            f'This draft is based on the curated official reference facts listed below. '
+            f'It does not treat intake text or lexical retrieval scores as proof of technical accuracy.\n\n'
+            f'## Source-backed Technical Details\n' + "\n".join(fact_lines) + "\n\n"
+            f'## Example Configuration\n{implementation_section}\n\n'
+            f'## Review Before Publishing\n'
+            f'Open each linked official source and confirm that the statements remain current and apply to your target GitLab offering. '
+            f'Human technical approval is required before export.\n'
             f'{warning_block}\n'
-            f'## Source References\n'
-            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Lexical relevance: {round(float(r.get('relevance_score', 0)) * 100)}%; not evidence of factual accuracy)" for r in refs)
+            f'## Source References\n' + "\n".join(reference_lines)
         )
 
-        source_refs = [r["source_id"] for r in refs] + ["SRC-INPUT"]
+        source_refs = [reference["source_id"] for reference in refs]
         quality = evaluate_draft_quality(final_md, job["raw_inputs"], context_pack, gaps)
+        review_questions = [
+            "Open the linked official source pages and confirm that each statement applies to the target GitLab version and offering.",
+            "Confirm that the example matches the intended project before approving publication."
+        ]
+        review_questions.extend(f"Resolve before approval: {gap}" for gap in gaps)
 
         stage_logs.extend([
-            {"agent": "context_reader", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 85, "summary": f"Captured {len(context_pack['extracted_technical_facts'])} user-provided claims; independent verification is still required."},
-            {"agent": "documentation_writer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 110, "summary": f"Drafted {job['content_type']} with inline citations."},
-            {"agent": "technical_reviewer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 95, "summary": f"Flagged {len(gaps)} verification item(s) for human review."},
-            {"agent": "tone_optimizer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 70, "summary": "Applied GitLab Pajamas active-voice guidelines."},
-            {"agent": "publishing_coordinator", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 60, "summary": "Prepared YAML frontmatter & GitLab MR metadata."}
+            {"agent": "context_reader", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 85, "summary": f"Separated {len(context_pack.get('extracted_technical_facts', []))} intake statements from {len(verified_facts)} curated source-backed facts."},
+            {"agent": "documentation_writer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 110, "summary": f"Drafted {job['content_type']} using only curated source-backed technical facts."},
+            {"agent": "technical_reviewer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 95, "summary": f"Flagged {len(gaps)} unresolved verification item(s) for human review."},
+            {"agent": "tone_optimizer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 70, "summary": "Applied editorial guidance without changing technical claims."},
+            {"agent": "publishing_coordinator", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 60, "summary": "Prepared YAML frontmatter and retained the mandatory human approval gate."}
         ])
 
         return {
@@ -272,9 +351,12 @@ class GitLabMultiAgentEngine:
             "summary": context_pack["normalized_summary"],
             "markdown_body": final_md,
             "source_references": source_refs,
-            "assumptions": ["Human technical and editorial sign-off required prior to export."],
+            "assumptions": [
+                "The knowledge base contains curated source excerpts; the application does not crawl or fetch official documentation live.",
+                "A human technical reviewer must open the linked sources and approve the draft before export."
+            ],
             "technical_risk_flags": gaps,
-            "reviewer_questions": [f"Verify before approval: {g}" for g in gaps] or ["Ready for final technical sign-off."],
+            "reviewer_questions": review_questions,
             "publishing_metadata": {
                 "slug": slug,
                 "target_repo_path": f"doc/{job['product_area'].lower().replace(':', '/').replace(' ', '_')}/{slug}.md",
@@ -285,5 +367,3 @@ class GitLabMultiAgentEngine:
             "quality_metrics": quality,
             "stage_logs": stage_logs
         }
-
-

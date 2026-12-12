@@ -28,18 +28,30 @@ class GitLabMultiAgentEngine:
             top_k=3
         )
         lines = [ln.strip() for ln in job["raw_inputs"].splitlines() if ln.strip()]
-        extracted_facts = [f"{ln} [SRC-INPUT]" for ln in lines[:8]]
+        # Intake text is user-provided evidence, not independently verified product truth.
+        extracted_facts = [f"Provided claim (not independently verified): {ln} [SRC-INPUT]" for ln in lines[:8]]
 
         gaps: List[str] = []
         raw_lower = job["raw_inputs"].lower()
-        if not any(t in raw_lower for t in ["free", "premium", "ultimate", "tier"]):
-            gaps.append("GitLab subscription tier availability (Free / Premium / Ultimate) is not explicitly specified.")
-        if "maybe" in raw_lower or "slack" in raw_lower or "unverified" in raw_lower:
-            gaps.append("Input contains unverified informal commentary that requires engineering confirmation.")
-        if len(job["raw_inputs"].strip()) < 60:
-            gaps.append("Brief input context; additional configuration examples or edge-case notes recommended.")
+        source_links = [link for link in (job.get("source_links") or []) if isinstance(link, str)]
+        specific_sources = [
+            link for link in source_links
+            if link.startswith(("https://docs.gitlab.com/", "https://gitlab.com/gitlab-org/"))
+        ]
 
-        confidence = round(max(0.60, 0.95 - (len(gaps) * 0.11)), 2)
+        if not specific_sources:
+            gaps.append("Technical claims have no specific authoritative source URL attached; verify each claim against official GitLab documentation or an approved merge request.")
+        if re.search(r"\bMR\s*!?\d+|merge request\s*!?\d+", raw_lower, re.IGNORECASE):
+            gaps.append("The cited merge request number and its stated change have not been independently checked against the merge request.")
+        if re.search(r"\b(?:17\.\d+|\d+ fallback keys|up to \d+|no breaking changes|premium|ultimate|free)\b", raw_lower):
+            gaps.append("Version, tier, numeric-limit, and compatibility claims require direct source confirmation; intake text alone is not verification.")
+        if not retrieved:
+            gaps.append("No relevant knowledge-base reference was retrieved. Do not use unrelated style or API references as technical evidence.")
+        if len(job["raw_inputs"].strip()) < 60:
+            gaps.append("Brief input context; request an approved implementation specification or merge request diff.")
+
+        # This is a conservative evidence-coverage heuristic, not a factual confidence score.
+        confidence = 0.35 if gaps else 0.50
 
         return {
             "job_id": job["id"],
@@ -49,7 +61,9 @@ class GitLabMultiAgentEngine:
             "retrieved_references": retrieved,
             "applied_style_rules": [
                 "Use active voice, present tense, and second-person ('you').",
-                "Ground every technical claim in [SRC-XXX] or [SRC-INPUT] references.",
+                "Treat [SRC-INPUT] as user-provided claims, not independent verification.",
+                "Never describe a claim as verified unless a specific authoritative source supports it.",
+                "Do not infer missing implementation details or fabricate configuration examples.",
                 "Flag missing tiers, endpoints, or unverified claims explicitly."
             ],
             "source_confidence": confidence
@@ -232,21 +246,21 @@ class GitLabMultiAgentEngine:
             f'prompt_version: "{PROMPT_VERSION}"\n---\n\n'
             f'# {job["title"]}\n\n'
             f'## Overview\n'
-            f'This update introduces documented improvements in **{job["product_area"]}** '
+            f'This draft summarizes supplied claims about **{job["product_area"]}** '
             f'designed for **{job["audience"]}** `[{primary_ref}]` `[SRC-INPUT]`.\n\n'
             f'## Key Technical Details\n{facts_bullets}\n\n'
             f'## Implementation & Usage\n'
             f'The supplied technical input does not include configuration changes, version prerequisites, or implementation commands. Do not infer or invent these details. Request an approved merge request diff or implementation specification before publishing step-by-step instructions. `[SRC-INPUT]`\n\n'
             f'{warning_block}\n'
             f'## Source References\n'
-            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Keyword overlap: {int(r['relevance_score']*100)}%)" for r in refs)
+            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Lexical relevance: {round(float(r.get('relevance_score', 0)) * 100)}%; not evidence of factual accuracy)" for r in refs)
         )
 
         source_refs = [r["source_id"] for r in refs] + ["SRC-INPUT"]
         quality = evaluate_draft_quality(final_md, job["raw_inputs"], context_pack, gaps)
 
         stage_logs.extend([
-            {"agent": "context_reader", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 85, "summary": f"Extracted {len(context_pack['extracted_technical_facts'])} verified facts."},
+            {"agent": "context_reader", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 85, "summary": f"Captured {len(context_pack['extracted_technical_facts'])} user-provided claims; independent verification is still required."},
             {"agent": "documentation_writer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 110, "summary": f"Drafted {job['content_type']} with inline citations."},
             {"agent": "technical_reviewer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 95, "summary": f"Flagged {len(gaps)} verification item(s) for human review."},
             {"agent": "tone_optimizer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": 70, "summary": "Applied GitLab Pajamas active-voice guidelines."},

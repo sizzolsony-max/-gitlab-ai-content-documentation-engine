@@ -497,7 +497,7 @@ export default function GitLabContentEnginePage() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Total Content Jobs</div><div className="text-2xl font-bold text-white mt-1">{metrics.total_jobs}</div></div>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Approved / Published</div><div className="text-2xl font-bold text-emerald-400 mt-1">{metrics.approved_or_published}</div></div>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Avg Quality Score</div><div className="text-2xl font-bold text-orange-400 mt-1">{metrics.avg_quality_score}%</div></div>
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Avg Quality Score</div><div className="text-2xl font-bold text-orange-400 mt-1">{metrics.avg_quality_score == null ? "—" : `${metrics.avg_quality_score}%`}</div></div>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Governance Gate</div><div className="text-xs font-semibold text-emerald-300 mt-2">{metrics.governance_enforcement}</div></div>
               </div>
             )}

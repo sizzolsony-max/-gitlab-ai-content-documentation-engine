@@ -21,7 +21,7 @@ export default function GitLabContentEnginePage() {
   const [errorBanner, setErrorBanner] = useState("");
 
   const [form, setForm] = useState({
-    title: "Accelerated Matrix Build Caching in GitLab CI/CD 17.8",
+    title: "Per-cache fallback keys in GitLab CI/CD 16.0",
     content_type: "release_notes",
     audience: "DevOps Engineers & Platform Teams",
     product_area: "Verify:Pipeline Execution",
@@ -29,7 +29,11 @@ export default function GitLabContentEnginePage() {
     expected_length: "short (300-450 words)",
     owner: "pm-verify@gitlab.com",
     review_owner: "staff-eng-ci@gitlab.com",
-    raw_inputs: "MR !148920 Summary: Added cache:fallback_keys support for parallel:matrix jobs in .gitlab-ci.yml.\nTier Availability: GitLab Premium and Ultimate (GitLab.com and Self-Managed).\nTechnical Detail: Up to 5 fallback keys can be defined under cache:fallback_keys.\nBreaking Changes: None. Requires GitLab Runner 17.8 or later."
+    source_links: [
+      "https://docs.gitlab.com/ci/caching/",
+      "https://docs.gitlab.com/releases/16/gitlab-16-0-released/"
+    ],
+    raw_inputs: "Prepare a concise release note using only the attached official source references. Focus on the introduction of per-cache fallback keys, their ordered fallback behavior, and the documented maximum of five keys. Do not add claims about matrix-specific support, Runner version prerequisites, breaking changes, or later feature releases."
   });
 
   const [editedMarkdown, setEditedMarkdown] = useState("");
@@ -77,7 +81,8 @@ export default function GitLabContentEnginePage() {
       title: found.title, content_type: found.content_type, audience: found.audience,
       product_area: found.product_area, target_channel: found.target_channel,
       expected_length: found.expected_length, owner: found.owner,
-      review_owner: found.review_owner, raw_inputs: found.raw_inputs
+      review_owner: found.review_owner, raw_inputs: found.raw_inputs,
+      source_links: found.source_links || []
     });
     setStatusBanner(`Loaded sample scenario: ${found.label}`);
     setErrorBanner("");

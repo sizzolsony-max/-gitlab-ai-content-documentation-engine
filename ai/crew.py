@@ -63,6 +63,10 @@ class GitLabMultiAgentEngine:
             gaps.append("Version, tier, numeric-limit, breaking-change, and Runner compatibility claims require direct source confirmation; intake text alone is not verification.")
         if not retrieved:
             gaps.append("No relevant technical knowledge-base reference was retrieved; style guidance is not technical evidence.")
+        if re.search(r"\\b(?:maybe|possibly|might|could)\\b|\\bslack\\b", raw_lower):
+            gaps.append("Speculative or informal-source statements require an authoritative source and must not be presented as confirmed outcomes.")
+        if re.search(r"--[a-z0-9][a-z0-9-]*", raw_lower):
+            gaps.append("A CLI flag or configuration identifier was supplied without a supporting official reference; verify its exact name and behavior.")
         if len(job["raw_inputs"].strip()) < 60:
             gaps.append("Brief input context; request an approved implementation specification or merge request diff.")
 

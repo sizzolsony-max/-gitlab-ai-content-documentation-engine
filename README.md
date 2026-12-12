@@ -1,116 +1,145 @@
 # GitLab: AI Content & Documentation Engine
 
-> **A governed multi-agent content production platform that transforms merge request diffs, API specifications, and engineering notes into source-grounded, review-ready GitLab documentation, release notes, and developer blogs.**
+A prototype platform for turning engineering inputs into structured, source-referenced GitLab documentation drafts, with a five-stage AI workflow and a human review gate.
 
----
+## Live application
 
-## Live Links & Submission Artifacts
-- **Live Working Web Application:** `https://vercel.app` *(Update after Vercel deploy)*
-- **Live Backend API & Swagger Docs:** `https://onrender.com` *(Update after Render deploy)*
-- **Demo Video Walkthrough (Google Drive):** `https://google.com` *(Set to Anyone with the link can view)*
+- **Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app
+- **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
+- **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
+- **Demo video:** Add the viewable Google Drive link here before submission.
 
----
+## 1. Problem and goal
 
-## 1. Business Problem & Product Goal
-GitLab ships product capabilities at high release velocity across DevSecOps, CI/CD, Code Review, and GitLab Duo. When technical documentation, release notes, and API references lag behind engineering commits, adoption slows and support load rises.
+Engineering teams work with merge request summaries, API specifications, release notes, and implementation details. Turning these inputs into consistent technical documentation can take significant manual effort.
 
-**Product Goal:** Build a governed AI content operations engine—not an unconstrained chatbot—that ingests raw technical context, retrieves GitLab Pajamas style rules and reference docs, orchestrates 5 specialized AI agents, enforces human-in-the-loop approval gates, and exports merge-request-ready Markdown.
+This project demonstrates a governed documentation workflow. A user submits technical input, the backend builds a context pack from the supplied input and a small seeded knowledge library, a five-stage pipeline generates and checks a draft, and a human reviewer must approve it before export.
 
----
+The application is a prototype and should not be represented as a production GitLab integration.
 
-## 2. System Architecture & 5-Agent Workflow
+## 2. Main product areas
 
-~~~text
-[Technical Inputs: MR Diffs / API Specs / Release Notes]
-                       │
-                       ▼
-      ┌─────────────────────────────────┐
-      │   1. Context Builder (RAG)      │ ◄── GitLab Style Guides & Docs
-      └────────────────┬────────────────┘
-                       ▼
-      ┌─────────────────────────────────┐
-      │   5-Agent Sequential Pipeline   │
-      │  1. Context Reader Agent        │
-      │  2. Documentation Writer Agent  │
-      │  3. Technical Reviewer Agent    │
-      │  4. Tone Optimizer Agent        │
-      │  5. Publishing Coordinator      │
-      └────────────────┬────────────────┘
-                       ▼
-      ┌─────────────────────────────────┐
-      │  Human Review & RBAC Gate       │ ──► Blocks Export Until Approved
-      └────────────────┬────────────────┘
-                       ▼
-      [GitLab MR Payload / Markdown Export + Immutable Audit Log]
-~~~
+1. **Content Intake:** Collects title, content type, product area, audience, channel, owner, reviewer, and raw technical input.
+2. **Context Builder:** Extracts input facts, identifies selected missing details, and retrieves potentially relevant entries from the seeded knowledge library.
+3. **Agent Workflow Console:** Displays the five sequential processing stages and their execution trace.
+4. **Review-Ready Draft Editor:** Displays and edits generated Markdown, records a review decision, and exposes selective rerun controls.
+5. **Style & Knowledge Library:** Displays the seeded style guidance and reference entries.
+6. **Publishing Operations Dashboard:** Displays job metrics and the job audit history.
 
-### Key Engineering Trade-offs
-- **Sequential Multi-Agent Specialization vs. Single Prompt:** Splitting drafting, technical auditing, and tone optimization isolates failure modes and enables selective stage reruns (`/api/drafts/{job_id}/refine`) without regenerating from scratch.
-- **Deterministic Grounded Fallback:** If an external LLM rate-limits or runs offline, the orchestration engine degrades gracefully into deterministic fact-grounded synthesis so editorial workflows never stall.
-- **Hard Governance Gate:** `/api/publish/export` enforces HTTP `403` until an authorized reviewer (`technical_reviewer`, `docs_lead`, or `publishing_approver`) signs off.
+## 3. Five-stage workflow
 
----
+The backend implements five sequential agent-style stages:
 
-## 3. Product Surfaces (6 Interactive Views)
-1. **Content Intake Workspace:** Structured intake form + 4 one-click demo scenarios (Release Note, API Reference, Technical Docs, Developer Blog).
-2. **Context Builder (RAG Inspector):** Displays extracted facts, missing prerequisites, source confidence score, and matched GitLab knowledge chunks.
-3. **Agent Workflow Console:** Stage-by-stage execution telemetry (`duration_ms`, `prompt_version`) and selective stage rerun controls.
-4. **Review-Ready Draft Editor:** Side-by-side Markdown editor, inline `[SRC-XXX]` citations, technical risk flags, RBAC role selector, and approval/export gates.
-5. **Style & Knowledge Library:** Searchable repository of GitLab Pajamas writing rules and reference docs.
-6. **Publishing Operations Dashboard:** Real-time throughput metrics, quality scorecards, and immutable governance audit trail.
+1. **Context Reader:** Organizes the raw input and retrieved references.
+2. **Documentation Writer:** Produces a structured Markdown draft.
+3. **Technical Reviewer:** Checks the draft against the available context and identifies items requiring human verification.
+4. **Tone Optimizer:** Applies editorial and channel-specific writing guidance.
+5. **Publishing Coordinator:** Adds document metadata and prepares the output for review/export.
 
----
+The implementation can call an LLM through LiteLLM when a model API key is configured. If that call fails or no key is configured, it uses a deterministic grounded fallback. The fallback is not an LLM-generated response.
 
-## 4. API Endpoints Reference
+**Orchestration note:** These stages are implemented as sequential Python methods. The repository does not currently use the CrewAI framework itself.
+
+## 4. Retrieval and source grounding
+
+The current retrieval implementation uses keyword overlap against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Its relevance score is a heuristic keyword-overlap indicator; it is not an embedding similarity score, calibrated confidence, or a guarantee that a source supports a claim.
+
+The context pack keeps extracted input facts separate from retrieved knowledge entries. Citations identify the supplied input or seeded knowledge item used by the draft. Reviewers should verify that each citation actually supports the associated statement.
+
+**Current limitation:** This is not a production vector database or a live search of GitLab documentation. Semantic embeddings, a managed vector store, and continuously synchronized official documentation are future improvements.
+
+## 5. Human review and governance
+
+The API blocks export unless a job has been marked approved. The review endpoint also prevents a request labelled as a content creator from approving their own draft.
+
+**Prototype security limitation:** Reviewer identity and role are supplied in the API request. There is no authentication provider or server-verified identity/role mapping in this version. The approval gate demonstrates workflow logic; it is not production-grade access control.
+
+The audit history records job creation, context generation, workflow execution, review, and export events in the application's database. It is an application audit history, not an immutable or tamper-proof audit log.
+
+## 6. API endpoints
 
 | Method | Endpoint | Purpose |
-| :--- | :--- | :--- |
-| `POST` | `/api/content-jobs` | Create a new content job with metadata and raw technical inputs |
-| `POST` | `/api/context-pack` | Normalize inputs, run RAG retrieval, and detect missing gaps |
-| `POST` | `/api/agent-workflow/run` | Execute the 5-agent sequential pipeline and score quality |
-| `GET` | `/api/content-jobs/{job_id}` | Retrieve job state, versions, reviews, and audit logs |
-| `POST` | `/api/drafts/{job_id}/review` | Record human review decisions with RBAC self-approval protection |
-| `POST` | `/api/drafts/{job_id}/refine` | Selectively rerun a single agent stage with reviewer instructions |
-| `POST` | `/api/publish/export` | Export approved content to Markdown or GitLab MR payload |
-| `GET` | `/api/metrics` | Return operational throughput, rework rate, and quality metrics |
+| --- | --- | --- |
+| GET | `/api/health` | Service health |
+| GET | `/api/knowledge` | Seeded knowledge and demo scenarios |
+| GET | `/api/content-jobs` | List content jobs |
+| POST | `/api/content-jobs` | Create a content job |
+| POST | `/api/context-pack` | Build the context pack |
+| POST | `/api/agent-workflow/run` | Run the five-stage pipeline |
+| GET | `/api/content-jobs/{job_id}` | Retrieve a job |
+| POST | `/api/drafts/{job_id}/review` | Record a review decision |
+| POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
+| POST | `/api/publish/export` | Export an approved draft |
+| GET | `/api/metrics` | Retrieve operational metrics |
 
----
+Full interactive schemas are available at the backend `/docs` URL.
 
-## 5. How to Run Locally
+## 7. Technology
 
-### Backend (FastAPI + Python 3.9+)
-~~~bash
-python3 -m venv venv
-source venv/bin/activate
+- **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
+- **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
+- **LLM integration:** LiteLLM-compatible model calls (optional API key)
+- **Persistence:** SQLite by default
+- **Tests:** pytest and FastAPI TestClient
+
+## 8. Run locally
+
+### Backend
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r backend/requirements.txt
 cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
-~~~
+```
 
-### Frontend (Next.js 14 + Tailwind CSS)
-~~~bash
+Configure a supported model API key in `.env` only if you want to exercise the live LLM path. Without it, the application uses the deterministic fallback.
+
+### Frontend
+
+In a second terminal:
+
+```bash
 cd frontend
 npm install
 npm run dev
-~~~
-Open `http://localhost:3000` in your browser.
+```
 
-### Run Automated Tests
-~~~bash
+Open http://localhost:3000.
+
+If the frontend is running locally, configure its API base URL for the local backend using the project's frontend configuration before starting it.
+
+### Automated tests
+
+From the repository root:
+
+```bash
 python -m pytest -v
-~~~
+```
 
----
+## 9. Known limitations and future work
 
-## 6. Evaluation, Reliability & Known Limitations
-- **Automated Quality Scoring (`ai/evaluator.py`):** Evaluates every draft across citation completeness (`[SRC-XXX]` / `[SRC-INPUT]`), structural formatting, source confidence, and unresolved risk penalties.
-- **Hallucination & Edge-Case Handling:** Unverified informal notes (e.g., Slack rumors or missing tier details) are flagged as `[NEEDS SME CONFIRMATION]` rather than published as fact.
-- **Known Limitations & Future Roadmap:** Currently uses SQLite for zero-config portability; production scale at GitLab would migrate storage to PostgreSQL + `pgvector` and connect directly to GitLab Webhooks for automatic MR diff ingestion.
+- Replace keyword-overlap retrieval with tested embedding-based retrieval and a maintained source corpus.
+- Add authenticated users and server-side role authorization.
+- Add stronger claim-to-source verification and adversarial tests for unsupported content.
+- Use production database migrations and persistent managed storage.
+- Add GitLab OAuth/API integration for real merge request creation; the current export prepares a payload and does not create a live GitLab merge request.
+- Calculate all dashboard measurements from observed execution data and label unavailable measurements clearly.
+- Add a recorded end-to-end demonstration and screenshots to the submission.
 
----
+## 10. Demonstration checklist
 
-## 7. Solo Ownership & Engineering Contribution
-Designed, architected, implemented, tested, and deployed **100% independently** across all system layers:
-- **Product & UX Design:** Built the 6-surface Next.js workspace, side-by-side draft editor, and operational metrics dashboard.
-- **AI & Prompt Engineering:** Engineered the 5-agent pipeline, versioned prompt registry (`v1.2-gitlab-gov`), RAG retrieval layer, and automated citation evaluator.
-- **Backend, Security & QA:** Implemented all 8 FastAPI endpoints, SQLite persistence, RBAC approval rules, export blocking gates, and `pytest` end-to-end test suite.
+1. Open the deployed application and confirm the backend is reachable.
+2. Load one of the supplied demo scenarios.
+3. Create a content job and inspect its context pack.
+4. Run the five-stage workflow and inspect the execution trace.
+5. Review the generated draft and its citations and verification flags.
+6. Try a selective stage rerun.
+7. Confirm export is blocked before approval.
+8. Record a review decision and confirm the approved export path.
+9. Include screenshots and a viewable demo video link with the submission.
+
+## 11. Project contribution
+
+Describe each team member's actual work accurately in the submission. Do not claim independent authorship, implementation, or testing of work that was completed by someone else. A useful contribution statement should identify the parts personally reviewed, changed, tested, documented, or demonstrated.

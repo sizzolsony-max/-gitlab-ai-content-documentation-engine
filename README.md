@@ -20,7 +20,7 @@ The application is a prototype and should not be represented as a production Git
 ## 2. Main product areas
 
 1. **Content Intake:** Collects title, content type, product area, audience, channel, owner, reviewer, and raw technical input.
-2. **Context Builder:** Extracts input facts, identifies selected missing details, and retrieves potentially relevant entries from the seeded knowledge library.
+2. **Context Builder:** Separates unverified intake statements from curated source-backed facts, identifies missing evidence, and retrieves relevant technical entries from the seeded knowledge library.
 3. **Agent Workflow Console:** Displays the five sequential processing stages and their execution trace.
 4. **Review-Ready Draft Editor:** Displays and edits generated Markdown, records a review decision, and exposes selective rerun controls.
 5. **Style & Knowledge Library:** Displays the seeded style guidance and reference entries.
@@ -36,7 +36,7 @@ The backend implements five sequential agent-style stages:
 4. **Tone Optimizer:** Applies editorial and channel-specific writing guidance.
 5. **Publishing Coordinator:** Adds document metadata and prepares the output for review/export.
 
-The implementation can call an LLM through LiteLLM when a model API key is configured. If that call fails or no key is configured, it uses a deterministic grounded fallback. The fallback is not an LLM-generated response.
+The implementation includes an optional LiteLLM path, but live LLM drafting is disabled by default. Set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key to opt in. The default deterministic path uses only curated source-backed facts and avoids turning unsupported intake claims into technical statements.
 
 **Orchestration note:** These stages are implemented as sequential Python methods. The repository does not currently use the CrewAI framework itself.
 
@@ -122,7 +122,7 @@ python -m pytest -v
 
 - Replace keyword-overlap retrieval with tested embedding-based retrieval and a maintained source corpus.
 - Add authenticated users and server-side role authorization.
-- Add stronger claim-to-source verification and adversarial tests for unsupported content.
+- Add live source retrieval and claim-to-source entailment checks; the current curated reference snapshot is not a live verifier.\n- Expand adversarial tests for unsupported content and run the live end-to-end workflow against the deployed services.
 - Use production database migrations and persistent managed storage.
 - Add GitLab OAuth/API integration for real merge request creation; the current export prepares a payload and does not create a live GitLab merge request.
 - Calculate all dashboard measurements from observed execution data and label unavailable measurements clearly.

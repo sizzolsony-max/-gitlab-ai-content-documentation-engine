@@ -317,12 +317,13 @@ export default function GitLabContentEnginePage() {
                     <p className="text-xs text-slate-400">{activeJob.context_pack.normalized_summary}</p>
                   </div>
                   <div className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-                    Context completeness estimate (heuristic): {Math.round(activeJob.context_pack.source_confidence * 100)}%
+                    Evidence coverage estimate (heuristic only): {Number.isFinite(Number(activeJob.context_pack.source_confidence)) ? Math.round(Number(activeJob.context_pack.source_confidence) * 100) + "%" : "Not available"}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
-                    <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Extracted Technical Facts</h3>
+                    <h3 className="text-xs font-semibold uppercase text-slate-400 mb-1">Claims Provided in Intake</h3>
+                    <p className="text-[11px] text-amber-300 mb-3">These statements are not independently verified facts.</p>
                     <ul className="space-y-2 text-xs text-slate-200">
                       {activeJob.context_pack.extracted_technical_facts.map((f: string, idx: number) => (
                         <li key={idx} className="flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /><span>{f}</span></li>
@@ -332,7 +333,7 @@ export default function GitLabContentEnginePage() {
                   <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
                     <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Detected Gaps &amp; Ambiguities</h3>
                     {activeJob.context_pack.identified_gaps.length === 0 ? (
-                      <p className="text-xs text-emerald-400">No missing prerequisites or unverified claims detected.</p>
+                      <p className="text-xs text-amber-300">No automated gap was detected. This does not mean the claims have been verified; human source review is still required.</p>
                     ) : (
                       <ul className="space-y-2 text-xs text-amber-200">
                         {activeJob.context_pack.identified_gaps.map((g: string, idx: number) => (
@@ -348,7 +349,7 @@ export default function GitLabContentEnginePage() {
                     {activeJob.context_pack.retrieved_references.map((ref: any) => (
                       <div key={ref.source_id} className="bg-slate-950 border border-slate-800 rounded-lg p-4">
                         <div className="flex items-center justify-between text-xs font-semibold text-orange-400 mb-1">
-                          <span>{ref.source_id}</span><span>{Math.round(ref.relevance_score * 100)}% keyword overlap</span>
+                          <span>{ref.source_id}</span><span>{Number.isFinite(Number(ref.relevance_score)) ? Math.round(Number(ref.relevance_score) * 100) + "% lexical relevance" : "Score unavailable"}</span>
                         </div>
                         <div className="text-xs font-medium text-white mb-1">{ref.title}</div>
                         <p className="text-[11px] text-slate-400">{ref.snippet}</p>

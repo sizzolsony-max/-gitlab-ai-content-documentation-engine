@@ -215,7 +215,7 @@ class GitLabMultiAgentEngine:
         stage_logs: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         refs = context_pack["retrieved_references"]
-        primary_ref = refs[0]["source_id"] if refs else "SRC-STYLE-001"
+        primary_ref = refs[0]["source_id"] if refs else "SRC-INPUT"
         facts_bullets = "\n".join(f"- {fact}" for fact in context_pack["extracted_technical_facts"])
         gaps = context_pack["identified_gaps"]
 
@@ -239,7 +239,7 @@ class GitLabMultiAgentEngine:
             f'The supplied technical input does not include configuration changes, version prerequisites, or implementation commands. Do not infer or invent these details. Request an approved merge request diff or implementation specification before publishing step-by-step instructions. `[SRC-INPUT]`\n\n'
             f'{warning_block}\n'
             f'## Source References\n'
-            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Confidence: {int(r['confidence_score']*100)}%)" for r in refs)
+            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Keyword overlap: {int(r['relevance_score']*100)}%)" for r in refs)
         )
 
         source_refs = [r["source_id"] for r in refs] + ["SRC-INPUT"]

@@ -274,7 +274,7 @@ class GitLabMultiAgentEngine:
             implementation_section = (
                 "The following example is included from the linked GitLab caching documentation. "
                 "Adapt the cache key and paths to your project. [SRC-DOC-103]\n\n"
-                "YAML example:\n\n" + example.strip()
+                "YAML example:\n\n" + chr(96) * 3 + "yaml\n" + example.strip() + "\n" + chr(96) * 3
             )
         else:
             implementation_section = (

@@ -95,7 +95,13 @@ class GitLabMultiAgentEngine:
 
         # Live LLM drafting is opt-in. The deterministic source-grounded path is the default.
         live_llm_enabled = os.getenv("ENABLE_LIVE_LLM_DRAFTING", "false").lower() in {"1", "true", "yes"}
-        if self.api_key and not self.api_key.startswith("PASTE_") and live_llm_enabled:
+        if (
+            self.api_key
+            and not self.api_key.startswith("PASTE_")
+            and live_llm_enabled
+            and context_pack.get("verified_reference_facts")
+            and not context_pack.get("identified_gaps")
+        ):
             try:
                 return self._execute_live_llm_agents(job, context_pack, start_time)
             except Exception as exc:

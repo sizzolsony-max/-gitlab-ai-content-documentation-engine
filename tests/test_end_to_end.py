@@ -36,6 +36,15 @@ def test_end_to_end_workflow_and_governance_gate():
     assert data["status"] == "in_review"
     assert len(data["current_draft"]["stage_logs"]) == 5
 
+    # Selective refinement accepts the field name exposed by the request schema/frontend.
+    refine_res = client.post(f"/api/drafts/{job_id}/refine", json={
+        "stage": "tone_optimization",
+        "reviewer_instructions": "Use concise active voice."
+    })
+    assert refine_res.status_code == 200
+    assert refine_res.json()["status"] == "in_review"
+    assert refine_res.json()["current_draft"]["stage_logs"][-1]["status"] == "completed_rerun"
+
     blocked_export = client.post("/api/publish/export", json={
         "job_id": job_id,
         "export_format": "markdown",
@@ -82,3 +91,21 @@ def test_edge_case_unverified_claim_detection():
     wf = client.post("/api/agent-workflow/run", json={"job_id": job_id}).json()
     flags = wf["current_draft"]["technical_risk_flags"]
     assert len(flags) >= 2
+
+
+
+def test_citation_evaluator_recognizes_project_source_ids():
+    from ai.evaluator import evaluate_draft_quality
+
+    context = {"source_confidence": 0.8}
+    markdown = (
+        "# Example\n\n"
+        "Supported statement [SRC-INPUT].\n"
+        "Style statement [SRC-STYLE-001].\n"
+        "API statement [DOC-101].\n"
+    )
+    result = evaluate_draft_quality(markdown, "Supported statement", context, [])
+    assert result["unique_citations_count"] == 3
+    assert "[SRC-INPUT]" in result["citations_detected"]
+    assert "[SRC-STYLE-001]" in result["citations_detected"]
+    assert "[DOC-101]" in result["citations_detected"]

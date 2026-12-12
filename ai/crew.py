@@ -215,7 +215,7 @@ class GitLabMultiAgentEngine:
         stage_logs: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         refs = context_pack["retrieved_references"]
-        primary_ref = refs[0]["source_id"] if refs else "SRC-STYLE-001"
+        primary_ref = refs[0]["source_id"] if refs else "SRC-INPUT"
         facts_bullets = "\n".join(f"- {fact}" for fact in context_pack["extracted_technical_facts"])
         gaps = context_pack["identified_gaps"]
 
@@ -236,13 +236,10 @@ class GitLabMultiAgentEngine:
             f'designed for **{job["audience"]}** `[{primary_ref}]` `[SRC-INPUT]`.\n\n'
             f'## Key Technical Details\n{facts_bullets}\n\n'
             f'## Implementation & Usage\n'
-            f'1. Verify your GitLab instance meets the documented version and permission prerequisites `[SRC-INPUT]`.\n'
-            f'2. Apply the updated configuration in your project or `.gitlab-ci.yml` workflow `[{primary_ref}]`.\n'
-            f'3. Validate pipeline or API behavior in a staging project before rolling out broadly `[SRC-STYLE-001]`.\n\n'
-            f'~~~yaml\n# Example GitLab Configuration Reference [SRC-INPUT]\nvariables:\n  GITLAB_DOC_ENGINE_VERIFIED: "true"\n~~~\n'
+            f'The supplied technical input does not include configuration changes, version prerequisites, or implementation commands. Do not infer or invent these details. Request an approved merge request diff or implementation specification before publishing step-by-step instructions. `[SRC-INPUT]`\n\n'
             f'{warning_block}\n'
             f'## Source References\n'
-            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Confidence: {int(r['confidence_score']*100)}%)" for r in refs)
+            + "\n".join(f"- `[{r['source_id']}]` {r['title']} (Keyword overlap: {int(r['relevance_score']*100)}%)" for r in refs)
         )
 
         source_refs = [r["source_id"] for r in refs] + ["SRC-INPUT"]

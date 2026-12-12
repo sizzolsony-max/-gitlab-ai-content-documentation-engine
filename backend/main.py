@@ -297,7 +297,7 @@ def refine_draft_stage(job_id: str, payload: RefineStageRequest):
             context_pack=serialized["context_pack"],
             current_draft=serialized["current_draft"],
             stage=payload.stage,
-            reviewer_guidance=payload.reviewer_guidance
+            reviewer_guidance=payload.reviewer_instructions
         )
         versions = json.loads(job.versions_json or "[]")
         updated_draft["version"] = f"v{len(versions) + 1}-rerun-{payload.stage}"
@@ -312,7 +312,7 @@ def refine_draft_stage(job_id: str, payload: RefineStageRequest):
             job,
             payload.stage,
             "STAGE_RERUN_COMPLETED",
-            f"Reran {payload.stage} stage with instructions: {payload.reviewer_guidance or 'Standard style/accuracy pass'}."
+            f"Reran {payload.stage} stage with instructions: {payload.reviewer_instructions or 'Standard style/accuracy pass'}."
         )
         db.commit()
         db.refresh(job)
@@ -374,7 +374,7 @@ def get_operations_metrics():
                 if q is not None:
                     quality_scores.append(float(q))
 
-        avg_quality = round(sum(quality_scores) / len(quality_scores), 1) if quality_scores else 92.4
+        avg_quality = round(sum(quality_scores) / len(quality_scores), 1) if quality_scores else None
         rework_rate = round((rework / total) * 100, 1) if total > 0 else 0.0
 
         return {
@@ -383,7 +383,7 @@ def get_operations_metrics():
             "pending_human_review": in_review,
             "rework_rate_percent": rework_rate,
             "avg_quality_score": avg_quality,
-            "avg_generation_seconds": 1.8,
+            "avg_generation_seconds": None,
             "governance_enforcement": "ACTIVE (Human Sign-Off Mandatory)"
         }
     finally:

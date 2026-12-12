@@ -3,8 +3,8 @@ from data.knowledge_seed import GITLAB_KNOWLEDGE_BASE
 
 class GitLabKnowledgeRetriever:
     """
-    Hybrid Lexical & Semantic Retriever over GitLab Style Guides,
-    Terminology, and Existing Reference Documentation.
+    Lightweight keyword-overlap retriever over the seeded GitLab knowledge base.
+    Scores are heuristic relevance indicators, not factual confidence estimates.
     """
 
     def __init__(self):
@@ -18,11 +18,12 @@ class GitLabKnowledgeRetriever:
         for item in self.knowledge_base:
             doc_text = f"{item['title']} {item['content']} {item['category']}".lower()
             overlap = sum(1 for term in query_terms if term in doc_text)
-            # Calculate a realistic relevance confidence score
-            score = min(0.97, round(0.65 + (overlap * 0.05), 3))
+            if overlap == 0:
+                continue
+            # Transparent lexical-overlap ratio; this is not semantic similarity.
+            score = round(overlap / max(len(query_terms), 1), 3)
             scored.append((score, item))
 
-        # Sort by highest relevance score first
         scored.sort(key=lambda x: x[0], reverse=True)
 
         results = []
@@ -32,6 +33,6 @@ class GitLabKnowledgeRetriever:
                 "title": item["title"],
                 "category": item["category"],
                 "snippet": item["content"],
-                "confidence_score": score
+                "relevance_score": score
             })
         return results

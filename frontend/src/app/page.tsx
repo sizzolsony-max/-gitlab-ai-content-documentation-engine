@@ -317,7 +317,7 @@ export default function GitLabContentEnginePage() {
                     <p className="text-xs text-slate-400">{activeJob.context_pack.normalized_summary}</p>
                   </div>
                   <div className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-                    Source Confidence: {Math.round(activeJob.context_pack.source_confidence * 100)}%
+                    Context completeness estimate (heuristic): {Math.round(activeJob.context_pack.source_confidence * 100)}%
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -348,7 +348,7 @@ export default function GitLabContentEnginePage() {
                     {activeJob.context_pack.retrieved_references.map((ref: any) => (
                       <div key={ref.source_id} className="bg-slate-950 border border-slate-800 rounded-lg p-4">
                         <div className="flex items-center justify-between text-xs font-semibold text-orange-400 mb-1">
-                          <span>{ref.source_id}</span><span>{Math.round(ref.confidence_score * 100)}% match</span>
+                          <span>{ref.source_id}</span><span>{Math.round(ref.relevance_score * 100)}% keyword overlap</span>
                         </div>
                         <div className="text-xs font-medium text-white mb-1">{ref.title}</div>
                         <p className="text-[11px] text-slate-400">{ref.snippet}</p>
@@ -368,7 +368,7 @@ export default function GitLabContentEnginePage() {
             ) : (
               <>
                 <div>
-                  <h2 className="text-lg font-semibold text-white">5-Agent CrewAI Execution Trace</h2>
+                  <h2 className="text-lg font-semibold text-white">5-Agent Sequential Workflow Execution Trace</h2>
                   <p className="text-xs text-slate-400">Prompt Version: {activeJob.current_draft.publishing_metadata?.prompt_version} • Mode: {activeJob.current_draft.publishing_metadata?.execution_mode}</p>
                 </div>
                 <div className="space-y-3">
@@ -497,12 +497,12 @@ export default function GitLabContentEnginePage() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Total Content Jobs</div><div className="text-2xl font-bold text-white mt-1">{metrics.total_jobs}</div></div>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Approved / Published</div><div className="text-2xl font-bold text-emerald-400 mt-1">{metrics.approved_or_published}</div></div>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Avg Quality Score</div><div className="text-2xl font-bold text-orange-400 mt-1">{metrics.avg_quality_score}%</div></div>
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Avg Quality Score</div><div className="text-2xl font-bold text-orange-400 mt-1">{metrics.avg_quality_score == null ? "—" : `${metrics.avg_quality_score}%`}</div></div>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-4"><div className="text-xs text-slate-400">Governance Gate</div><div className="text-xs font-semibold text-emerald-300 mt-2">{metrics.governance_enforcement}</div></div>
               </div>
             )}
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><History className="w-4 h-4 text-orange-400" />Immutable Governance Audit Trail</h3>
+              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><History className="w-4 h-4 text-orange-400" />Governance Audit Trail</h3>
               {!activeJob?.audit_logs ? (
                 <p className="text-xs text-slate-400">Select or create a content job to view its audit trail.</p>
               ) : (

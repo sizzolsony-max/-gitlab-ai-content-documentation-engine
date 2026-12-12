@@ -14,7 +14,7 @@ def evaluate_draft_quality(
     - Hallucination / unsupported-claim risk penalty
     - Structure & readability readiness
     """
-    citations_found = re.findall(r"\[(?:SRC\vert{}MR\vert{}DOC)[A-Z0-9\-!_]+\]", markdown_text)
+    citations_found = re.findall(r"\[(?:SRC|MR|DOC)-[A-Z0-9_-]+\]", markdown_text)
     unique_citations = sorted(set(citations_found))
 
     has_headings = len(re.findall(r"^#{1,3}\s+", markdown_text, flags=re.MULTILINE)) >= 2

@@ -28,7 +28,8 @@ def test_end_to_end_workflow_and_governance_gate():
 
     ctx_res = client.post("/api/context-pack", json={"job_id": job_id})
     assert ctx_res.status_code == 200
-    assert ctx_res.json()["context_pack"]["source_confidence"] > 0.5
+    assert ctx_res.json()["context_pack"]["source_confidence"] <= 0.5
+    assert any("not been independently checked" in gap for gap in ctx_res.json()["context_pack"]["identified_gaps"])
 
     wf_res = client.post("/api/agent-workflow/run", json={"job_id": job_id})
     assert wf_res.status_code == 200
@@ -109,3 +110,39 @@ def test_citation_evaluator_recognizes_project_source_ids():
     assert "[SRC-INPUT]" in result["citations_detected"]
     assert "[SRC-STYLE-001]" in result["citations_detected"]
     assert "[DOC-101]" in result["citations_detected"]
+
+
+
+def test_retrieval_scores_are_finite_and_bounded():
+    from ai.retrieval import GitLabKnowledgeRetriever
+    import math
+
+    results = GitLabKnowledgeRetriever().retrieve(
+        "cache fallback keys matrix pipeline", "release_notes", top_k=3
+    )
+    assert results
+    for result in results:
+        score = result["relevance_score"]
+        assert isinstance(score, float)
+        assert math.isfinite(score)
+        assert 0.0 <= score <= 1.0
+        assert result["score_type"] == "lexical_jaccard"
+
+
+def test_context_pack_does_not_call_intake_claims_verified():
+    from ai.crew import GitLabMultiAgentEngine
+
+    job = {
+        "id": "JOB-TEST",
+        "title": "Matrix cache update",
+        "content_type": "release_notes",
+        "product_area": "Verify:Pipeline Execution",
+        "audience": "DevOps Engineers",
+        "raw_inputs": "MR !148920: Added cache fallback keys. Requires Runner 17.8+.",
+        "source_links": ["https://gitlab.com"],
+    }
+    context = GitLabMultiAgentEngine().build_context_pack(job)
+    assert context["extracted_technical_facts"]
+    assert all("not independently verified" in fact for fact in context["extracted_technical_facts"])
+    assert context["source_confidence"] <= 0.5
+    assert any("not been independently checked" in gap for gap in context["identified_gaps"])

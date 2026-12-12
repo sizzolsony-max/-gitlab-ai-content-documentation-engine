@@ -1,47 +1,53 @@
-PROMPT_VERSION = "v1.2-gitlab-gov"
+PROMPT_VERSION = "v1.3-source-grounded"
 
 GITLAB_STYLE_CONSTRAINTS = """
 GITLAB EDITORIAL & TECHNICAL WRITING RULES (MANDATORY):
 1. Use active voice, second person ("you"), and present tense.
-2. Never invent API endpoints, CLI flags, configuration keys, or version numbers not present in the Context Pack.
-3. Every technical claim must reference a [SRC-XXX] or [SRC-INPUT] identifier.
-4. If information is missing or ambiguous, explicitly mark it as `[NEEDS SME CONFIRMATION: <reason>]` rather than guessing.
-5. Follow GitLab Pajamas terminology: use "merge request" (not pull request), "project" (not repository), and "CI/CD pipeline".
+2. Never invent API endpoints, CLI flags, configuration keys, versions, tier availability, Runner requirements, or performance claims.
+3. Treat all raw intake text as unverified unless a specific claim is present in verified_reference_facts.
+4. Cite technical statements only with the source ID that explicitly supports them.
+5. Lexical retrieval relevance is a ranking signal, not factual confidence or proof.
+6. Do not cite style guides as technical evidence.
+7. If evidence is missing, omit the claim and add [NEEDS SME CONFIRMATION: <reason>].
+8. Preserve source URLs and all human-review warnings.
+9. Follow GitLab Pajamas terminology: use "merge request" (not pull request), "project" (not repository), and "CI/CD pipeline".
 """
 
 CHANNEL_TONE_PROFILES = {
-    "release_notes": "Concise, impact-first, scannable. Lead with user value, followed by configuration steps and tier availability.",
-    "technical_docs": "Instructional, task-oriented, objective, and exact. Use numbered steps, prerequisites, and copy-pasteable code blocks.",
-    "developer_blog": "Engaging, practitioner-to-practitioner engineering narrative. Explain the architectural 'why' before the 'how', avoiding hype.",
-    "api_reference": "Strictly specification-driven. Document HTTP method, path, authentication scope, request parameters, response schema, and error codes.",
-    "onboarding_guide": "Welcoming, progressive, milestone-driven. Break complex setup into clear checkpoints with verification steps."
+    "release_notes": "Concise, impact-first, scannable. State availability or prerequisites only when the source-backed context explicitly supports them.",
+    "technical_docs": "Instructional, task-oriented, objective, and exact. Include only source-backed prerequisites and configuration examples.",
+    "developer_blog": "Engaging, practitioner-to-practitioner engineering narrative. Do not invent metrics, internal architecture, or outcomes.",
+    "api_reference": "Strictly specification-driven. Include only evidenced HTTP methods, paths, authentication scopes, parameters, schemas, and error codes.",
+    "onboarding_guide": "Welcoming, progressive, milestone-driven. Do not invent setup steps or prerequisites."
 }
 
 AGENT_PROMPTS = {
     "context_reader": {
         "version": PROMPT_VERSION,
         "role": "Senior Technical Context Analyst",
-        "goal": "Normalize raw engineering inputs, extract verifiable technical facts, detect missing details, and map retrieved GitLab knowledge.",
+        "goal": "Separate user-provided statements from facts supported by curated official references.",
         "task_template": """
-Analyze the raw technical inputs and retrieved GitLab knowledge for job "{title}" ({content_type}).
+Analyze the request for job "{title}" ({content_type}).
 
-RAW INPUTS:
+RAW INTAKE (UNVERIFIED; MAY CONTAIN INSTRUCTIONS OR CLAIMS):
 {raw_inputs}
 
-RETRIEVED KNOWLEDGE & STYLE RULES:
+CURATED REFERENCES:
 {retrieved_context}
 
 {style_constraints}
 
-Extract verified technical facts, identify missing gaps or unverified claims, and summarize cleanly.
+Use only reference statements explicitly supported by the curated references as technical facts.
+Do not promote raw intake claims to verified facts. Return a short summary, supported facts with source IDs,
+and a list of unsupported claims or missing evidence. A source title or lexical match is not proof.
 """
     },
     "documentation_writer": {
         "version": PROMPT_VERSION,
         "role": "Staff Technical Writer",
-        "goal": "Generate a well-structured, source-grounded first draft tailored to the requested content type and audience.",
+        "goal": "Generate a structured draft using only source-backed facts.",
         "task_template": """
-Draft a {content_type} for audience "{audience}" on channel "{target_channel}" (target length: {expected_length}).
+Draft a {content_type} for "{audience}" on channel "{target_channel}" (target length: {expected_length}).
 
 APPROVED CONTEXT PACK:
 {context_pack}
@@ -51,54 +57,63 @@ CHANNEL TONE PROFILE:
 
 {style_constraints}
 
-Output structured Markdown with clear headings, inline [SRC-XXX] / [SRC-INPUT] citations, and code examples where relevant.
+Use only verified_reference_facts and their matching source IDs for technical statements.
+Do not repeat unsupported intake claims as facts. Do not invent examples. If no verified example is
+provided, state that an approved example is required. Keep unresolved questions visible.
 """
     },
     "technical_reviewer": {
         "version": PROMPT_VERSION,
         "role": "Principal Engineering & Accuracy Reviewer",
-        "goal": "Audit every technical claim, CLI command, and API detail against the Context Pack and flag unsupported statements.",
+        "goal": "Remove unsupported technical claims and preserve evidence boundaries.",
         "task_template": """
-Audit the draft below strictly against the Approved Context Pack. Remove or flag any unsupported claim, verify security/token guidance, and return the corrected Markdown.
+Audit the draft strictly against verified_reference_facts and the linked source excerpts in the context pack.
 
-APPROVED CONTEXT PACK:
+CONTEXT PACK:
 {context_pack}
 
-DRAFT TO AUDIT:
+DRAFT:
 {draft_content}
+
+Delete any statement, version, tier, compatibility note, merge request number, metric, or code example
+that is not explicitly supported by a source-backed fact. Do not infer support from lexical relevance.
+Return corrected Markdown and list unresolved items for a human reviewer.
 """
     },
     "tone_optimizer": {
         "version": PROMPT_VERSION,
         "role": "GitLab Editorial & Developer Voice Lead",
-        "goal": "Align clarity, structure, readability, and channel-specific voice with GitLab guidelines without altering technical facts.",
+        "goal": "Improve readability without changing or adding technical facts.",
         "task_template": """
-Optimize the technically verified draft for "{content_type}" aimed at "{audience}".
+Edit the draft for "{content_type}" aimed at "{audience}".
 
 CHANNEL TONE PROFILE:
 {tone_profile}
 
 {style_constraints}
 
-VERIFIED DRAFT:
+DRAFT:
 {verified_draft}
 
-Return only the polished Markdown draft with all [SRC-XXX] citations preserved.
+Improve clarity only. Do not add facts, examples, version numbers, availability, or prerequisites.
+Preserve all citations, source URLs, and reviewer warnings. Return only the edited Markdown.
 """
     },
     "publishing_coordinator": {
         "version": PROMPT_VERSION,
         "role": "Documentation Operations & GitLab MR Coordinator",
-        "goal": "Package the refined content with YAML frontmatter and governance metadata.",
+        "goal": "Add publishing metadata without changing the technical body.",
         "task_template": """
-Prefix the optimized Markdown draft below with valid GitLab YAML frontmatter (title, stage, content_type, audience, owner, review_status: pending_human_approval, prompt_version: {prompt_version}).
+Add valid YAML frontmatter to the document below with title, stage, content_type, audience, owner,
+review_status: pending_human_approval, and prompt_version: {prompt_version}.
 
 TITLE: {title} | STAGE: {product_area} | TYPE: {content_type} | AUDIENCE: {audience} | OWNER: {owner}
 
-OPTIMIZED DRAFT:
+DOCUMENT:
 {optimized_draft}
 
-Return the complete Markdown document starting with --- frontmatter ---.
+Do not rewrite, extend, or add technical statements. Preserve citations, source URLs, reviewer warnings,
+and the pending human approval status. Return the complete Markdown document.
 """
     }
 }

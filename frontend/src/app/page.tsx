@@ -316,7 +316,7 @@ export default function GitLabContentEnginePage() {
                     <h2 className="text-lg font-semibold text-white">Structured Context Pack — {activeJob.id}</h2>
                     <p className="text-xs text-slate-400">{activeJob.context_pack.normalized_summary}</p>
                   </div>
-                  <div className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                  <div className="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
                     Evidence coverage estimate (heuristic only): {Number.isFinite(Number(activeJob.context_pack.source_confidence)) ? Math.round(Number(activeJob.context_pack.source_confidence) * 100) + "%" : "Not available"}
                   </div>
                 </div>
@@ -343,8 +343,24 @@ export default function GitLabContentEnginePage() {
                     )}
                   </div>
                 </div>
+                <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                  <h3 className="text-xs font-semibold uppercase text-slate-400 mb-2">Source-backed reference facts</h3>
+                  <p className="text-[11px] text-amber-300 mb-3">Curated official-source snapshots, not a live documentation crawl. Open the source and verify it before approval.</p>
+                  {(activeJob.context_pack.verified_reference_facts || []).length === 0 ? (
+                    <p className="text-xs text-slate-400">No curated source-backed technical facts were retrieved for this request.</p>
+                  ) : (
+                    <ul className="space-y-2 text-xs text-slate-200">
+                      {activeJob.context_pack.verified_reference_facts.map((fact: any, idx: number) => (
+                        <li key={idx}>
+                          <span>{fact.claim} [{fact.source_id}] </span>
+                          <a className="text-sky-400 underline" href={fact.source_url} target="_blank" rel="noreferrer">Open official source</a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
                 <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Retrieved GitLab Knowledge &amp; Style References</h3>
+                  <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Retrieved technical references (lexical ranking only)</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {activeJob.context_pack.retrieved_references.map((ref: any) => (
                       <div key={ref.source_id} className="bg-slate-950 border border-slate-800 rounded-lg p-4">
@@ -353,6 +369,8 @@ export default function GitLabContentEnginePage() {
                         </div>
                         <div className="text-xs font-medium text-white mb-1">{ref.title}</div>
                         <p className="text-[11px] text-slate-400">{ref.snippet}</p>
+                        {ref.source_url && <a className="mt-2 inline-block text-[11px] text-sky-400 underline" href={ref.source_url} target="_blank" rel="noreferrer">Open source</a>}
+                        <p className="mt-2 text-[10px] text-amber-300">Relevance is not evidence of factual accuracy.</p>
                       </div>
                     ))}
                   </div>

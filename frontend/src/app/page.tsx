@@ -317,7 +317,7 @@ export default function GitLabContentEnginePage() {
                     <p className="text-xs text-slate-400">{activeJob.context_pack.normalized_summary}</p>
                   </div>
                   <div className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-                    Source Confidence: {Math.round(activeJob.context_pack.source_confidence * 100)}%
+                    Context completeness estimate (heuristic): {Math.round(activeJob.context_pack.source_confidence * 100)}%
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -348,7 +348,7 @@ export default function GitLabContentEnginePage() {
                     {activeJob.context_pack.retrieved_references.map((ref: any) => (
                       <div key={ref.source_id} className="bg-slate-950 border border-slate-800 rounded-lg p-4">
                         <div className="flex items-center justify-between text-xs font-semibold text-orange-400 mb-1">
-                          <span>{ref.source_id}</span><span>{Math.round(ref.confidence_score * 100)}% match</span>
+                          <span>{ref.source_id}</span><span>{Math.round(ref.relevance_score * 100)}% keyword overlap</span>
                         </div>
                         <div className="text-xs font-medium text-white mb-1">{ref.title}</div>
                         <p className="text-[11px] text-slate-400">{ref.snippet}</p>

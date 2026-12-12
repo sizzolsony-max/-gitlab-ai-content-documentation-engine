@@ -33,6 +33,6 @@ class GitLabKnowledgeRetriever:
                 "title": item["title"],
                 "category": item["category"],
                 "snippet": item["content"],
-                "confidence_score": score
+                "relevance_score": score
             })
         return results

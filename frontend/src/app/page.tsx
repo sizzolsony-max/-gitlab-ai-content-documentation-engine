@@ -368,7 +368,7 @@ export default function GitLabContentEnginePage() {
             ) : (
               <>
                 <div>
-                  <h2 className="text-lg font-semibold text-white">5-Agent CrewAI Execution Trace</h2>
+                  <h2 className="text-lg font-semibold text-white">5-Agent Sequential Workflow Execution Trace</h2>
                   <p className="text-xs text-slate-400">Prompt Version: {activeJob.current_draft.publishing_metadata?.prompt_version} • Mode: {activeJob.current_draft.publishing_metadata?.execution_mode}</p>
                 </div>
                 <div className="space-y-3">
@@ -502,7 +502,7 @@ export default function GitLabContentEnginePage() {
               </div>
             )}
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><History className="w-4 h-4 text-orange-400" />Immutable Governance Audit Trail</h3>
+              <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2"><History className="w-4 h-4 text-orange-400" />Governance Audit Trail</h3>
               {!activeJob?.audit_logs ? (
                 <p className="text-xs text-slate-400">Select or create a content job to view its audit trail.</p>
               ) : (

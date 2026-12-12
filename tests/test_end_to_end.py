@@ -146,3 +146,62 @@ def test_context_pack_does_not_call_intake_claims_verified():
     assert all("not independently verified" in fact for fact in context["extracted_technical_facts"])
     assert context["source_confidence"] <= 0.5
     assert any("not been independently checked" in gap for gap in context["identified_gaps"])
+
+
+
+def test_release_note_demo_uses_curated_official_sources_and_safe_facts():
+    knowledge = client.get("/api/knowledge").json()
+    scenario = next(item for item in knowledge["demo_scenarios"] if item["id"] == "scenario-release-note")
+
+    assert "16.0" in scenario["title"]
+    assert "148920" not in scenario["raw_inputs"]
+    assert "parallel:matrix" not in scenario["raw_inputs"]
+    assert "17.8" not in scenario["raw_inputs"]
+    assert "https://docs.gitlab.com/ci/caching/" in scenario["source_links"]
+    assert "https://docs.gitlab.com/releases/16/gitlab-16-0-released/" in scenario["source_links"]
+
+    create = client.post("/api/content-jobs", json={
+        "title": scenario["title"],
+        "content_type": scenario["content_type"],
+        "audience": scenario["audience"],
+        "product_area": scenario["product_area"],
+        "target_channel": scenario["target_channel"],
+        "owner": scenario["owner"],
+        "review_owner": scenario["review_owner"],
+        "raw_inputs": scenario["raw_inputs"],
+        "source_links": scenario["source_links"],
+    })
+    assert create.status_code == 200
+    job_id = create.json()["id"]
+
+    context = client.post("/api/context-pack", json={"job_id": job_id}).json()["context_pack"]
+    assert context["verified_reference_facts"]
+    assert any(fact["source_id"] == "SRC-DOC-103" for fact in context["verified_reference_facts"])
+    assert any(fact["source_id"] == "SRC-REL-160" for fact in context["verified_reference_facts"])
+
+    workflow = client.post("/api/agent-workflow/run", json={"job_id": job_id})
+    assert workflow.status_code == 200
+    markdown = workflow.json()["current_draft"]["markdown_body"]
+
+    assert "fallback_keys" in markdown
+    assert "SRC-DOC-103" in markdown
+    assert "SRC-REL-160" in markdown
+    assert "https://docs.gitlab.com/ci/caching/" in markdown
+    assert "https://docs.gitlab.com/releases/16/gitlab-16-0-released/" in markdown
+    assert "MR !148920" not in markdown
+    assert "parallel:matrix" not in markdown
+    assert "Runner 17.8" not in markdown
+    assert "GITLAB_DOC_ENGINE_VERIFIED" not in markdown
+    assert "pending_human_approval" in markdown
+
+
+def test_retrieval_excludes_style_guides_from_technical_evidence():
+    from ai.retrieval import GitLabKnowledgeRetriever
+
+    results = GitLabKnowledgeRetriever().retrieve(
+        "per-cache fallback keys GitLab CI/CD 16.0", "release_notes", top_k=5
+    )
+    assert results
+    assert all(item["category"] != "style_guide" for item in results)
+    assert any(item["source_id"] == "SRC-DOC-103" for item in results)
+    assert any(item["source_id"] == "SRC-REL-160" for item in results)

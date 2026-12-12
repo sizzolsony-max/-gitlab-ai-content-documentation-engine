@@ -297,7 +297,7 @@ def refine_draft_stage(job_id: str, payload: RefineStageRequest):
             context_pack=serialized["context_pack"],
             current_draft=serialized["current_draft"],
             stage=payload.stage,
-            reviewer_guidance=payload.reviewer_guidance
+            reviewer_guidance=payload.reviewer_instructions
         )
         versions = json.loads(job.versions_json or "[]")
         updated_draft["version"] = f"v{len(versions) + 1}-rerun-{payload.stage}"
@@ -312,7 +312,7 @@ def refine_draft_stage(job_id: str, payload: RefineStageRequest):
             job,
             payload.stage,
             "STAGE_RERUN_COMPLETED",
-            f"Reran {payload.stage} stage with instructions: {payload.reviewer_guidance or 'Standard style/accuracy pass'}."
+            f"Reran {payload.stage} stage with instructions: {payload.reviewer_instructions or 'Standard style/accuracy pass'}."
         )
         db.commit()
         db.refresh(job)

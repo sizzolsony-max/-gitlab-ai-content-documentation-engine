@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, lexical retrieval over a small seeded knowledge base, optional guarded fetching of official GitLab pages, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -100,7 +100,7 @@ The evaluator exposes a draft-readiness score breakdown, including supported-cla
 
 ## 6. Data, retrieval, and source grounding
 
-The current knowledge layer includes a small curated local seed set. Retrieval uses lexical Jaccard matching to rank relevant entries. It is not embedding-based vector search or a production RAG platform.
+The knowledge layer includes a small curated local seed set. Retrieval supports a hybrid mode that combines embedding similarity (65%) with lexical Jaccard overlap (35%). Semantic mode is opt-in through `ENABLE_SEMANTIC_RETRIEVAL=true` and requires `GEMINI_API_KEY`; the embedding model is configurable with `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the provider fails, the retriever falls back to lexical matching. Embedding relevance is only a ranking signal and does not establish factual support. The corpus remains a small in-process seed set, not a persisted vector database or production-scale RAG platform.
 
 The release-note demonstration is grounded in official GitLab documentation and GitLab 16.0 release-note references for per-cache fallback keys. Intake text is not automatically promoted to verified technical evidence. Style guidance is kept separate from technical evidence retrieval.
 
@@ -139,7 +139,7 @@ SQLite is used by default for application persistence. The application audit his
 | Frontend | Next.js 14, React, TypeScript, Tailwind CSS |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy |
 | Model integration | Optional LiteLLM-compatible integration |
-| Retrieval | Lexical Jaccard matching over curated local knowledge |
+| Retrieval | Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback |
 | Persistence | SQLite by default |
 | Automated tests | pytest and FastAPI TestClient |
 | Frontend hosting | Vercel |
@@ -170,7 +170,7 @@ The following limitations must be understood:
 - Reviewer identity and role are supplied by the request; the prototype does not yet have authenticated, server-verified role-based access control.
 - The approval gate demonstrates workflow logic but is not a substitute for production authorization.
 - The audit history is not immutable or tamper-proof.
-- Retrieval is lexical over a small local corpus, not vector RAG.
+- The curated corpus is small and in-process; hybrid embedding retrieval is optional and is not a persisted, production-scale vector database.
 - The workflow stages are sequential Python methods, not CrewAI agents/orchestration.
 - Live source fetching is optional and fetched content remains unverified until a human checks it.
 - The LLM path is optional and disabled by default.
@@ -225,4 +225,4 @@ The short demonstration should show the real deployed application:
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 
-The current deliverable is a deployed, test-backed prototype with explicit boundaries. It provides a foundation for a more complete internal content platform, while authentication, vector retrieval, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.
+The current deliverable is a deployed, test-backed prototype with explicit boundaries. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.

@@ -41,7 +41,9 @@ Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE
 
 ## Retrieval and source grounding
 
-The retriever supports **hybrid lexical + embedding search** over the curated local knowledge base in `data/knowledge_seed.py`. It combines embedding similarity (65%) with lexical Jaccard overlap (35%), preserving exact technical identifiers while improving retrieval for paraphrased queries. Style guidance remains excluded from technical evidence retrieval.\n\nSemantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
+The retriever supports **hybrid lexical + embedding search** over the curated local knowledge base in `data/knowledge_seed.py`. It combines embedding similarity (65%) with lexical Jaccard overlap (35%), preserving exact technical identifiers while improving retrieval for paraphrased queries. Style guidance remains excluded from technical evidence retrieval.
+
+Semantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 

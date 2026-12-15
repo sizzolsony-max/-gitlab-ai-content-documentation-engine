@@ -1,62 +1,63 @@
 # GitLab: AI Content & Documentation Engine
 
-A prototype platform for turning engineering inputs into structured, source-referenced GitLab documentation drafts, with a five-stage AI workflow and a human review gate.
+A deployed prototype for turning engineering inputs into structured, source-referenced documentation drafts through a five-stage workflow, transparent quality checks, and a human approval gate.
 
 ## Live application
 
 - **Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
-- **Demo video:** Add the viewable Google Drive link here before submission.
+- **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
+- **Demo video:** Pending — add the viewable Google Drive link before final submission.
 
-## 1. Problem and goal
+## Project overview
 
-Engineering teams work with merge request summaries, API specifications, release notes, and implementation details. Turning these inputs into consistent technical documentation can take significant manual effort.
+Engineering teams receive technical context in different forms, including release notes, issue descriptions, API changes, product briefs, and implementation notes. Turning this material into consistent documentation requires context gathering, drafting, technical checks, editorial refinement, and approval.
 
-This project demonstrates a governed documentation workflow. A user submits technical input, the backend builds a context pack from the supplied input and a small seeded knowledge library, a five-stage pipeline generates and checks a draft, and a human reviewer must approve it before export.
+This project demonstrates a governed workflow for preparing technical content. A user creates a content job, reviews a context package assembled from the supplied input and a curated knowledge set, runs the five-stage workflow, inspects the draft and quality signals, records a human review decision, and prepares an approved draft for export.
 
-The application is a prototype and should not be represented as a production GitLab integration.
+The application is a prototype, not a production GitLab integration. Its capabilities and limitations are documented explicitly in the final project report.
 
-## 2. Main product areas
+## Product areas
 
-1. **Content Intake:** Collects title, content type, product area, audience, channel, owner, reviewer, and raw technical input.
-2. **Context Builder:** Separates unverified intake statements from curated source-backed facts, identifies missing evidence, and retrieves relevant technical entries from the seeded knowledge library.
-3. **Agent Workflow Console:** Displays the five sequential processing stages and their execution trace.
-4. **Review-Ready Draft Editor:** Displays and edits generated Markdown, records a review decision, and exposes selective rerun controls.
-5. **Style & Knowledge Library:** Displays the seeded style guidance and reference entries.
-6. **Publishing Operations Dashboard:** Displays job metrics and the job audit history.
+1. **Content Intake:** Collects title, content type, product area, audience, channel, owner/reviewer details, and technical input.
+2. **Context Builder:** Separates unverified intake statements from curated source-backed facts, retrieves relevant knowledge entries, and identifies missing evidence.
+3. **Workflow Console:** Displays the five sequential processing stages and their execution trace.
+4. **Draft Editor:** Displays and edits generated Markdown, source references, quality flags, review status, and refinement controls.
+5. **Style & Knowledge Library:** Exposes seeded style guidance and reference entries.
+6. **Operations Dashboard:** Displays content-job metrics and application audit history.
 
-## 3. Five-stage workflow
+## Five-stage workflow
 
-The backend implements five sequential agent-style stages:
-
-1. **Context Reader:** Organizes the raw input and retrieved references.
+1. **Context Reader:** Organizes the input and retrieved references.
 2. **Documentation Writer:** Produces a structured Markdown draft.
-3. **Technical Reviewer:** Checks the draft against the available context and identifies items requiring human verification.
-4. **Tone Optimizer:** Applies editorial and channel-specific writing guidance.
-5. **Publishing Coordinator:** Adds document metadata and prepares the output for review/export.
+3. **Technical Reviewer:** Checks the draft against available context and flags claims requiring human verification.
+4. **Tone Optimizer:** Applies editorial and audience-specific writing guidance.
+5. **Publishing Coordinator:** Adds metadata and prepares the review/export handoff.
 
-The implementation includes an optional LiteLLM path, but live LLM drafting is disabled by default. Set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key to opt in. The default deterministic path uses only curated source-backed facts and avoids turning unsupported intake claims into technical statements.
+**Implementation note:** These stages are sequential Python methods. The project does not currently use the CrewAI framework.
 
-**Orchestration note:** These stages are implemented as sequential Python methods. The repository does not currently use the CrewAI framework itself.
+Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
 
-## 4. Retrieval and source grounding
+## Retrieval and source grounding
 
-The current primary retrieval implementation uses lexical Jaccard matching against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Style guides are excluded from technical evidence retrieval. An optional live-source fetcher can retrieve a limited number of supplied official GitLab URLs when `ENABLE_LIVE_SOURCE_FETCH=true`. A relevance score is only a ranking signal; it is not an embedding similarity score, calibrated confidence, or proof that a source supports a claim.
+The primary retrieval implementation uses lexical Jaccard matching against a small local knowledge base in `data/knowledge_seed.py`. It is not embedding-based vector RAG. Style guidance is kept separate from technical evidence retrieval.
 
-The context pack keeps intake statements separate from curated reference facts. The release-note demo uses official GitLab caching documentation and GitLab 16.0 release notes. Technical statements in the deterministic draft are generated from curated reference facts with source URLs; generic or unrelated style references are not presented as technical evidence.
+The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 
-**Live-source safety:** Live fetching is opt-in and restricted to HTTPS pages on `docs.gitlab.com` and GitLab project paths under `gitlab.com/gitlab-org/`. It uses time and response-size limits, does not follow redirects, and records a content hash and fetch time. Retrieved page text is labelled `candidate_unverified`; it is not silently promoted to verified claims or used as proof of factual support. A human must validate claims against the linked page.\n\n**Current limitations:** The primary knowledge base remains a curated local snapshot and may become stale. Retrieval is lexical, not embedding-based vector RAG. The five workflow stages are sequential Python methods, not CrewAI orchestration. Live fetching does not yet automatically extract and semantically validate claims from arbitrary pages. Reviewers must open official sources and verify current applicability before approval.
+### Optional live source fetching
 
-## 5. Human review and governance
+The repository includes an opt-in fetcher controlled by `ENABLE_LIVE_SOURCE_FETCH` (default: `false`). When enabled, it restricts requests to HTTPS pages on approved GitLab documentation/project hosts, applies timeout and response-size limits, does not follow redirects, and records a content hash and fetch time.
 
-The API blocks export unless a job has been marked approved. The review endpoint also prevents a request labelled as a content creator from approving their own draft.
+Fetched page text is labelled `candidate_unverified`. It is not automatically promoted to verified claims. A human reviewer must validate the linked source and confirm that it supports the draft.
 
-**Prototype security limitation:** Reviewer identity and role are supplied in the API request. There is no authentication provider or server-verified identity/role mapping in this version. The approval gate demonstrates workflow logic; it is not production-grade access control.
+## Quality evaluation and human review
 
-The audit history records job creation, context generation, workflow execution, review, and export events in the application's database. It is an application audit history, not an immutable or tamper-proof audit log.
+The evaluator exposes a draft-readiness breakdown, including supported-claim coverage, required-source citation coverage, risk deductions, and a hallucination-guard status. These are transparent heuristics for review prioritization. They are not a probability of factual correctness, and lexical overlap does not prove semantic entailment.
 
-## 6. API endpoints
+The API blocks export unless a job has been approved. Reviewer identity and role are currently supplied in the API request; there is no authentication provider or server-verified role mapping. The approval gate demonstrates workflow logic but is not production-grade access control. The application audit history is not immutable or tamper-proof.
+
+## API endpoints
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -69,20 +70,23 @@ The audit history records job creation, context generation, workflow execution, 
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
-| POST | `/api/publish/export` | Export an approved draft |
+| POST | `/api/publish/export` | Prepare an approved draft for export |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
-Full interactive schemas are available at the backend `/docs` URL.
+Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs).
 
-## 7. Technology
+## Technology stack
 
 - **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
-- **LLM integration:** LiteLLM-compatible model calls (optional API key)
+- **LLM integration:** Optional LiteLLM-compatible model calls
+- **Retrieval:** Lexical Jaccard matching over curated local knowledge
 - **Persistence:** SQLite by default
 - **Tests:** pytest and FastAPI TestClient
+- **CI:** GitHub Actions for backend tests and frontend production build
+- **Hosting:** Vercel frontend and Render backend
 
-## 8. Run locally
+## Run locally
 
 ### Backend
 
@@ -94,7 +98,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Configure a supported model API key in `.env` only if you want to exercise the live LLM path. Set `ENABLE_LIVE_SOURCE_FETCH=true` only when you want the backend to fetch supplied official GitLab URLs. Both live LLM drafting and live source fetching are opt-in. Without them, the application uses the deterministic fallback and curated knowledge snapshot.
+Live LLM drafting and live source fetching are both opt-in. Configure the relevant environment variables and backend credentials only when you want to test those paths.
 
 ### Frontend
 
@@ -106,9 +110,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
-
-If the frontend is running locally, configure its API base URL for the local backend using the project's frontend configuration before starting it.
+Open http://localhost:3000 and configure the frontend API base URL for the local backend if required by the environment.
 
 ### Automated tests
 
@@ -118,28 +120,40 @@ From the repository root:
 python -m pytest -v
 ```
 
-## 9. Known limitations and future work
+## Known limitations and future work
 
-- Replace keyword-overlap retrieval with tested embedding-based retrieval and a maintained source corpus.
 - Add authenticated users and server-side role authorization.
-- Add live source retrieval and claim-to-source entailment checks; the current curated reference snapshot is not a live verifier.\n- Expand adversarial tests for unsupported content and run the live end-to-end workflow against the deployed services.
-- Use production database migrations and persistent managed storage.
-- Add GitLab OAuth/API integration for real merge request creation; the current export prepares a payload and does not create a live GitLab merge request.
-- Calculate all dashboard measurements from observed execution data and label unavailable measurements clearly.
-- Add a recorded end-to-end demonstration and screenshots to the submission.
+- Replace lexical matching with tested embedding-based retrieval over a maintained source corpus.
+- Add claim-level semantic verification and source freshness checks.
+- Add durable asynchronous orchestration, retries, and recovery.
+- Move to managed database infrastructure with migrations, backups, and retention controls.
+- Add GitLab API integration for controlled branch and merge-request creation; current export prepares a payload only.
+- Expand security, privacy, and adversarial testing.
+- Measure reviewer rework, factuality, latency, and approval-cycle time on a reviewed evaluation set.
 
-## 10. Demonstration checklist
+## Demonstration checklist
 
-1. Open the deployed application and confirm the backend is reachable.
-2. Load one of the supplied demo scenarios.
-3. Create a content job and inspect its context pack.
+1. Open the deployed application.
+2. Load the GitLab 16.0 per-cache fallback-key example.
+3. Create or open a content job and inspect its context/evidence.
 4. Run the five-stage workflow and inspect the execution trace.
-5. Review the generated draft and its citations and verification flags.
-6. Try a selective stage rerun.
+5. Review the generated draft, citations, and quality breakdown.
+6. Try a refinement action.
 7. Confirm export is blocked before approval.
-8. Record a review decision and confirm the approved export path.
-9. Include screenshots and a viewable demo video link with the submission.
+8. Record a reviewer decision and show approved export preparation.
 
-## 11. Project contribution
+## Final submission status
 
-Describe each team member's actual work accurately in the submission. Do not claim independent authorship, implementation, or testing of work that was completed by someone else. A useful contribution statement should identify the parts personally reviewed, changed, tested, documented, or demonstrated.
+- [x] Source repository is available.
+- [x] Frontend production deployment is available.
+- [x] Backend service is configured on Render.
+- [x] README, final project report, and API documentation are included.
+- [x] Automated backend/frontend CI checks are configured.
+- [ ] Confirm the latest backend commit is live on Render.
+- [ ] Complete a browser-based end-to-end test against the latest deployed services.
+- [ ] Record and upload the demo video to Google Drive.
+- [ ] Add the viewable Google Drive URL above.
+
+## Contribution statement
+
+Describe only work that was personally completed, reviewed, tested, documented, or demonstrated. Do not claim implementation or testing performed by another contributor.

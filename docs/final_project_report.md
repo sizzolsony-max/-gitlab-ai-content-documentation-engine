@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -205,7 +205,7 @@ The short demonstration should show the real deployed application:
 8. Record a reviewer decision and show the approved export preparation.
 9. End with the repository and deployed application links.
 
-**Demo video link:** To be added after recording and uploading the video to Google Drive with “Anyone with the link can view” access.
+**Demo video link:** Pending recording and upload. After uploading to Google Drive, set general access to “Anyone with the link” and permission to “Viewer”, then add the share URL here.
 
 ## 13. Submission checklist
 
@@ -216,8 +216,8 @@ The short demonstration should show the real deployed application:
 - [x] Backend and frontend CI checks are configured.
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.
-- [ ] Verify the latest backend commit is live on Render.
-- [ ] Complete a browser-based end-to-end test against the latest deployed frontend and backend.
+- [x] Latest backend deployment to Render completed successfully.
+- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 

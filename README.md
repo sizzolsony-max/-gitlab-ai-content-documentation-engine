@@ -149,11 +149,11 @@ python -m pytest -v
 - [x] Backend service is configured on Render.
 - [x] README, final project report, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
-- [ ] Confirm the latest backend commit is live on Render.
-- [ ] Complete a browser-based end-to-end test against the latest deployed services.
+- [x] Latest backend deployment to Render completed successfully.
+- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record and upload the demo video to Google Drive.
 - [ ] Add the viewable Google Drive URL above.
 
 ## Contribution statement
 
-Describe only work that was personally completed, reviewed, tested, documented, or demonstrated. Do not claim implementation or testing performed by another contributor.
+This is an individual project completed by the project owner. The project owner independently handled the project planning, implementation, integration, testing, documentation, deployment coordination, and demonstration preparation. No team contribution is being claimed.

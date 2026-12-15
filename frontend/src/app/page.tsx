@@ -439,10 +439,30 @@ export default function GitLabContentEnginePage() {
                       <p className="text-xs text-slate-400">Target Path: <code>{activeJob.current_draft.publishing_metadata?.target_repo_path}</code></p>
                     </div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Quality: {activeJob.current_draft.quality_metrics?.overall_quality_score}%</span>
+                      <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Draft readiness: {activeJob.current_draft.quality_metrics?.overall_quality_score}%</span>
                       <span className="px-2.5 py-1 rounded bg-blue-500/20 text-blue-300 font-semibold">Citations: {activeJob.current_draft.quality_metrics?.unique_citations_count}</span>
                     </div>
                   </div>
+                  {activeJob.current_draft.quality_metrics && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-lg bg-slate-950 border border-slate-800 p-3">
+                      {[
+                        { label: "Citation coverage", value: activeJob.current_draft.quality_metrics.citation_completeness_score },
+                        { label: "Structure", value: activeJob.current_draft.quality_metrics.structure_score },
+                        { label: "Source-backed claims", value: activeJob.current_draft.quality_metrics.source_grounding_score }
+                      ].map((metric) => (
+                        <div key={metric.label} className="rounded bg-slate-900 p-2">
+                          <div className="text-[10px] uppercase text-slate-500">{metric.label}</div>
+                          <div className="text-sm font-semibold text-slate-100">{metric.value ?? "—"}%</div>
+                        </div>
+                      ))}
+                      <div className="sm:col-span-3 text-[11px] text-slate-400">
+                        Supported claims: {activeJob.current_draft.quality_metrics.verified_claims_supported ?? "—"} / {activeJob.current_draft.quality_metrics.verified_claims_total ?? "—"}
+                        {" • "}Required sources cited: {activeJob.current_draft.quality_metrics.required_sources_cited ?? "—"} / {activeJob.current_draft.quality_metrics.required_sources_total ?? "—"}
+                        {" • "}Risk deduction: {activeJob.current_draft.quality_metrics.risk_penalty_points ?? "—"} points
+                      </div>
+                      <p className="sm:col-span-3 text-[10px] leading-relaxed text-slate-500">{activeJob.current_draft.quality_metrics.scoring_note || "Score reflects draft readiness checks, not a factual-accuracy probability."}</p>
+                    </div>
+                  )}
                   <textarea rows={20} value={editedMarkdown} onChange={(e) => setEditedMarkdown(e.target.value)} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-xs font-mono text-slate-100 leading-relaxed" />
                 </div>
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">

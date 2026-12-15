@@ -24,7 +24,7 @@ def test_hybrid_retrieval_uses_embeddings_when_enabled(monkeypatch):
         for value in input:
             if value == "release notes cache fallback keys":
                 vectors.append({"embedding": [1.0, 0.0]})
-            elif "caching" in value.lower() or "fallback" in value.lower():
+            elif "GitLab CI/CD caching:" in value:
                 vectors.append({"embedding": [1.0, 0.0]})
             else:
                 vectors.append({"embedding": [0.0, 1.0]})

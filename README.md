@@ -41,7 +41,9 @@ Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE
 
 ## Retrieval and source grounding
 
-The primary retrieval implementation uses lexical Jaccard matching against a small local knowledge base in `data/knowledge_seed.py`. It is not embedding-based vector RAG. Style guidance is kept separate from technical evidence retrieval.
+The retriever supports **hybrid lexical + embedding search** over the curated local knowledge base in `data/knowledge_seed.py`. It combines embedding similarity (65%) with lexical Jaccard overlap (35%), preserving exact technical identifiers while improving retrieval for paraphrased queries. Style guidance remains excluded from technical evidence retrieval.
+
+Semantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 
@@ -80,7 +82,7 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 - **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
 - **LLM integration:** Optional LiteLLM-compatible model calls
-- **Retrieval:** Lexical Jaccard matching over curated local knowledge
+- **Retrieval:** Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback
 - **Persistence:** SQLite by default
 - **Tests:** pytest and FastAPI TestClient
 - **CI:** GitHub Actions for backend tests and frontend production build
@@ -123,7 +125,7 @@ python -m pytest -v
 ## Known limitations and future work
 
 - Add authenticated users and server-side role authorization.
-- Replace lexical matching with tested embedding-based retrieval over a maintained source corpus.
+- Expand the hybrid retriever into a maintained, persisted vector index with corpus refresh and retrieval-quality benchmarks.
 - Add claim-level semantic verification and source freshness checks.
 - Add durable asynchronous orchestration, retries, and recovery.
 - Move to managed database infrastructure with migrations, backups, and retention controls.

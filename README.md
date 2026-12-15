@@ -41,7 +41,7 @@ Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE
 
 ## Retrieval and source grounding
 
-The retriever now supports **hybrid lexical + embedding search** over the curated local knowledge base in `data/knowledge_seed.py`. It combines embedding similarity (65%) with lexical Jaccard overlap (35%), preserving exact technical identifiers while improving retrieval for paraphrased queries. Style guidance remains excluded from technical evidence retrieval.\n\nSemantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
+The retriever supports **hybrid lexical + embedding search** over the curated local knowledge base in `data/knowledge_seed.py`. It combines embedding similarity (65%) with lexical Jaccard overlap (35%), preserving exact technical identifiers while improving retrieval for paraphrased queries. Style guidance remains excluded from technical evidence retrieval.\n\nSemantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 
@@ -80,7 +80,7 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 - **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
 - **LLM integration:** Optional LiteLLM-compatible model calls
-- **Retrieval:** Lexical Jaccard matching over curated local knowledge
+- **Retrieval:** Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback
 - **Persistence:** SQLite by default
 - **Tests:** pytest and FastAPI TestClient
 - **CI:** GitHub Actions for backend tests and frontend production build
@@ -149,11 +149,11 @@ python -m pytest -v
 - [x] Backend service is configured on Render.
 - [x] README, final project report, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
-- [ ] Confirm the latest backend commit is live on Render.
-- [ ] Complete a browser-based end-to-end test against the latest deployed services.
+- [x] Latest backend deployment to Render completed successfully.
+- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record and upload the demo video to Google Drive.
 - [ ] Add the viewable Google Drive URL above.
 
 ## Contribution statement
 
-Describe only work that was personally completed, reviewed, tested, documented, or demonstrated. Do not claim implementation or testing performed by another contributor.
+This is an individual project completed by the project owner. The project owner independently handled the project planning, implementation, integration, testing, documentation, deployment coordination, and demonstration preparation. No team contribution is being claimed.

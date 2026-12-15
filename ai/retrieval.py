@@ -31,7 +31,7 @@ def _cosine(left: List[float], right: List[float]) -> float:
     if not left_norm or not right_norm:
         return 0.0
     # Map cosine [-1, 1] to [0, 1] for a stable ranking score.
-    return max(0.0, min(1.0, (dot / (left_norm * right_norm) + 1.0) / 2.0))
+    return max(0.0, min(1.0, dot / (left_norm * right_norm)))
 
 
 class GitLabKnowledgeRetriever:

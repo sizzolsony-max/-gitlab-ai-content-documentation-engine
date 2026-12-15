@@ -11,6 +11,7 @@ from ai.prompts import (
     AGENT_PROMPTS
 )
 from ai.retrieval import GitLabKnowledgeRetriever
+from ai.source_fetcher import fetch_official_sources
 from ai.evaluator import evaluate_draft_quality
 
 load_dotenv()
@@ -52,6 +53,9 @@ class GitLabMultiAgentEngine:
             link for link in source_links
             if link.startswith(("https://docs.gitlab.com/", "https://gitlab.com/gitlab-org/"))
         ]
+        # Optional live retrieval is restricted to official GitLab hosts. Fetched pages
+        # remain candidate evidence and are never converted into verified claims.
+        live_source_candidates = fetch_official_sources(specific_sources)
 
         if not verified_reference_facts:
             gaps.append("No curated official technical reference with source-backed claims was retrieved. Do not publish technical assertions from intake text alone.")
@@ -79,12 +83,15 @@ class GitLabMultiAgentEngine:
             "verified_reference_facts": verified_reference_facts,
             "identified_gaps": gaps,
             "retrieved_references": retrieved,
+            "live_source_candidates": live_source_candidates,
+            "live_source_fetch_enabled": os.getenv("ENABLE_LIVE_SOURCE_FETCH", "false").lower() in {"1", "true", "yes"},
             "verification_status": "curated_reference_snapshot" if verified_reference_facts else "unverified",
             "applied_style_rules": [
                 "Use active voice, present tense, and second-person ('you').",
                 "Treat [SRC-INPUT] as user-provided text, never as independent verification.",
                 "Only cite technical claims supported by a curated reference with an official source URL.",
                 "Lexical retrieval relevance is not evidence that a source supports a claim.",
+                "Live-fetched pages are candidate evidence only and must be checked by a human before any claim is treated as verified.",
                 "Style guides may inform tone but must never be cited as technical evidence.",
                 "Do not infer missing implementation details or fabricate configuration examples.",
                 "Human technical review is mandatory before approval or export."

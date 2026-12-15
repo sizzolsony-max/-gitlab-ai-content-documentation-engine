@@ -42,11 +42,11 @@ The implementation includes an optional LiteLLM path, but live LLM drafting is d
 
 ## 4. Retrieval and source grounding
 
-The current retrieval implementation uses lexical Jaccard matching against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Style guides are excluded from technical evidence retrieval. A relevance score is only a ranking signal; it is not an embedding similarity score, calibrated confidence, or proof that a source supports a claim.
+The current primary retrieval implementation uses lexical Jaccard matching against a small, locally seeded knowledge base in `data/knowledge_seed.py`. Style guides are excluded from technical evidence retrieval. An optional live-source fetcher can retrieve a limited number of supplied official GitLab URLs when `ENABLE_LIVE_SOURCE_FETCH=true`. A relevance score is only a ranking signal; it is not an embedding similarity score, calibrated confidence, or proof that a source supports a claim.
 
 The context pack keeps intake statements separate from curated reference facts. The release-note demo uses official GitLab caching documentation and GitLab 16.0 release notes. Technical statements in the deterministic draft are generated from curated reference facts with source URLs; generic or unrelated style references are not presented as technical evidence.
 
-**Current limitation:** The app does not fetch or crawl GitLab documentation at generation time. The knowledge base is a curated local snapshot and may become stale. Reviewers must open the linked official sources and verify current applicability before approval. This is not a production vector database or continuously synchronized documentation system.
+**Live-source safety:** Live fetching is opt-in and restricted to HTTPS pages on `docs.gitlab.com` and GitLab project paths under `gitlab.com/gitlab-org/`. It uses time and response-size limits, does not follow redirects, and records a content hash and fetch time. Retrieved page text is labelled `candidate_unverified`; it is not silently promoted to verified claims or used as proof of factual support. A human must validate claims against the linked page.\n\n**Current limitations:** The primary knowledge base remains a curated local snapshot and may become stale. Retrieval is lexical, not embedding-based vector RAG. The five workflow stages are sequential Python methods, not CrewAI orchestration. Live fetching does not yet automatically extract and semantically validate claims from arbitrary pages. Reviewers must open official sources and verify current applicability before approval.
 
 ## 5. Human review and governance
 
@@ -94,7 +94,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Configure a supported model API key in `.env` only if you want to exercise the live LLM path. Without it, the application uses the deterministic fallback.
+Configure a supported model API key in `.env` only if you want to exercise the live LLM path. Set `ENABLE_LIVE_SOURCE_FETCH=true` only when you want the backend to fetch supplied official GitLab URLs. Both live LLM drafting and live source fetching are opt-in. Without them, the application uses the deterministic fallback and curated knowledge snapshot.
 
 ### Frontend
 

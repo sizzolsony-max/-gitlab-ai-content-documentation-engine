@@ -32,7 +32,7 @@ function normalizeMarkdownExport(markdown: string): string {
   // The API may return Markdown escaped for transport. Undo those escapes
   // before applying structural cleanup, including inside YAML and code fences.
   normalized = normalized
-    .replace(/\\(?=[\\\`*_{}\[\]()#+.!|>~-])/g, "")
+    .replace(/\\+([^\w\s])/g, "$1")
     .replace(/^([ \t]*)\*\*(#{1,6}[ \t]+.+?)\*\*[ \t]*$/gm, "$1$2")
     .replace(/\[([A-Z][A-Z0-9_-]*)\]\(\[([^\]]+)\]\((https?:\/\/[^)]+)\)\)/g, "[$1]($3)")
     .replace(/[ \t]+\n/g, "\n")

@@ -254,7 +254,9 @@ def review_draft(job_id: str, payload: ReviewActionRequest):
 
         current_draft = json.loads(job.current_draft_json)
         if payload.edited_markdown and payload.edited_markdown.strip():
-            current_draft["markdown_body"] = payload.edited_markdown
+            # Normalize editor content before persisting a reviewed version. This
+            # prevents transport-escaped Markdown from becoming the approved source.
+            current_draft["markdown_body"] = _normalize_markdown_export(payload.edited_markdown)
             versions = json.loads(job.versions_json or "[]")
             edited_record = {
                 **current_draft,

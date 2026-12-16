@@ -202,6 +202,9 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         job.context_pack_json = json.dumps(context_pack)
 
         draft_output = ai_engine.run_full_workflow(serialized, context_pack)
+        # Normalize at generation time so malformed transport escapes never enter
+        # the persisted draft, review editor, approval record, or export.
+        draft_output["markdown_body"] = _normalize_markdown_export(draft_output.get("markdown_body", ""))
         versions = json.loads(job.versions_json or "[]")
         version_num = len(versions) + 1
         draft_record = {
@@ -253,6 +256,8 @@ def review_draft(job_id: str, payload: ReviewActionRequest):
             )
 
         current_draft = json.loads(job.current_draft_json)
+        # Always normalize the stored draft, even when the reviewer did not edit it.
+        current_draft["markdown_body"] = _normalize_markdown_export(current_draft.get("markdown_body", ""))
         if payload.edited_markdown and payload.edited_markdown.strip():
             # Normalize editor content before persisting a reviewed version. This
             # prevents transport-escaped Markdown from becoming the approved source.

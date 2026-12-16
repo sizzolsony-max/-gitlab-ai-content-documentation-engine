@@ -1,6 +1,8 @@
 import os
 import uuid
 import json
+import re
+from html import unescape
 from datetime import datetime
 from typing import List, Optional, Dict, Any
 from fastapi import FastAPI, HTTPException, Header
@@ -68,6 +70,22 @@ app.add_middleware(
 )
 
 ai_engine = GitLabMultiAgentEngine()
+
+def _normalize_markdown_export(markdown: str) -> str:
+    """Return clean Markdown at the API boundary, not only in the browser."""
+    value = unescape((markdown or "").replace("\r\n", "\n").replace("\r", "\n"))
+    value = re.sub(r"\\+([^\w\s])", r"\1", value)
+    value = re.sub(r"(?m)^([ \t]*)\*\*(#{1,6}[ \t]+.+?)\*\*[ \t]*$", r"\1\2", value)
+    value = re.sub(
+        r"\[([A-Z][A-Z0-9_-]*)\]\(\[([^\]]+)\]\((https?://[^)]+)\)\)",
+        r"[\1](\3)",
+        value,
+    )
+    value = re.sub(r"[ \t]+\n", "\n", value)
+    value = re.sub(r"\n{3,}", "\n\n", value).strip()
+    value = re.sub(r"^\\?---[ \t]*\n", "---\n", value)
+    return value + "\n"
+
 
 def _append_audit(job: ContentJobModel, actor: str, action: str, detail: str) -> None:
     logs = json.loads(job.audit_logs_json or "[]")
@@ -350,7 +368,7 @@ def export_approved_content(payload: ExportRequest):
             "export_format": payload.export_format,
             "target_repo_path": draft["publishing_metadata"]["target_repo_path"],
             "mr_title": f"Docs: {job.title}",
-            "content": draft["markdown_body"],
+            "content": _normalize_markdown_export(draft["markdown_body"]),
             "job": _serialize_job(job)
         }
     finally:

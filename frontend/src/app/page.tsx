@@ -156,6 +156,20 @@ export default function GitLabContentEnginePage() {
     } catch (err: any) { setErrorBanner(err.message); } finally { setLoading(false); }
   };
 
+  const downloadExportedMarkdown = () => {
+    if (!exportOutput?.content) return;
+    const blob = new Blob([exportOutput.content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const filename = (exportOutput.target_repo_path || "approved-content.md").split("/").pop() || "approved-content.md";
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleExport = async (exportFormat: string) => {
     if (!activeJob) return;
     setLoading(true); setErrorBanner("");
@@ -166,7 +180,7 @@ export default function GitLabContentEnginePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Export blocked.");
-      setExportOutput(data); selectJob(data.job); await fetchInitialData();
+      selectJob(data.job); await fetchInitialData(); setExportOutput(data);
       setStatusBanner(`Exported approved content as ${exportFormat.toUpperCase()}!`);
     } catch (err: any) { setErrorBanner(err.message); } finally { setLoading(false); }
   };
@@ -506,8 +520,21 @@ export default function GitLabContentEnginePage() {
                       <button onClick={() => handleExport("gitlab_mr")} disabled={loading} className="py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white flex items-center justify-center gap-1"><GitMerge className="w-3.5 h-3.5" /> GitLab MR</button>
                     </div>
                     {exportOutput && (
-                      <div className="p-2.5 rounded bg-slate-950 border border-emerald-700/50 text-[11px] text-emerald-300 font-mono">
-                        Exported to: {exportOutput.target_repo_path}
+                      <div className="p-3 rounded bg-slate-950 border border-emerald-700/50 space-y-3">
+                        <div className="text-[11px] text-emerald-300 font-mono">
+                          Markdown export prepared: {exportOutput.target_repo_path}
+                        </div>
+                        <button
+                          onClick={downloadExportedMarkdown}
+                          disabled={!exportOutput.content}
+                          className="py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-xs font-medium text-white"
+                        >
+                          Download Markdown
+                        </button>
+                        <details className="text-xs text-slate-300">
+                          <summary className="cursor-pointer">Preview exported Markdown</summary>
+                          <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded bg-slate-900 p-3 text-[11px] text-slate-200">{exportOutput.content}</pre>
+                        </details>
                       </div>
                     )}
                   </div>

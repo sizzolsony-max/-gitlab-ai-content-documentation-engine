@@ -9,6 +9,32 @@ import {
 
 const API_BASE = "https://gitlab-ai-content-engine-api-kbsz.onrender.com";
 
+function normalizeMarkdownExport(markdown: string): string {
+  const namedEntities: Record<string, string> = {
+    amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "
+  };
+
+  return (markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
+      if (code[0] === "#") {
+        const value = code[1]?.toLowerCase() === "x"
+          ? Number.parseInt(code.slice(2), 16)
+          : Number.parseInt(code.slice(1), 10);
+        return Number.isFinite(value) ? String.fromCodePoint(value) : entity;
+      }
+      return namedEntities[code.toLowerCase()] ?? entity;
+    })
+    .replace(/^\\---\s*$/gm, "---")
+    .replace(/^(\s*)\\-\s+/gm, "$1- ")
+    .replace(/^\*\*(#{1,6}\s.+?)\*\*$/gm, "$1")
+    .replace(/\\\(\[(https?:\/\/[^\]]+)\]\((https?:\/\/[^)]+)\)\\\)/g, "($2)")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim() + "\n";
+}
+
+
 export default function GitLabContentEnginePage() {
   const [activeTab, setActiveTab] = useState<"intake" | "context" | "workflow" | "editor" | "library" | "dashboard">("intake");
   const [scenarios, setScenarios] = useState<any[]>([]);
@@ -180,6 +206,9 @@ export default function GitLabContentEnginePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Export blocked.");
+      if (exportFormat === "markdown" && typeof data.content === "string") {
+        data.content = normalizeMarkdownExport(data.content);
+      }
       selectJob(data.job); await fetchInitialData(); setExportOutput(data);
       setStatusBanner(`Exported approved content as ${exportFormat.toUpperCase()}!`);
     } catch (err: any) { setErrorBanner(err.message); } finally { setLoading(false); }

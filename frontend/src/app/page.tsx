@@ -14,24 +14,34 @@ function normalizeMarkdownExport(markdown: string): string {
     amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " "
   };
 
-  return (markdown || "")
+  let normalized = (markdown || "")
     .replace(/\r\n?/g, "\n")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
       if (code[0] === "#") {
         const value = code[1]?.toLowerCase() === "x"
           ? Number.parseInt(code.slice(2), 16)
           : Number.parseInt(code.slice(1), 10);
-        return Number.isFinite(value) ? String.fromCodePoint(value) : entity;
+        return Number.isInteger(value) && value >= 0 && value <= 0x10ffff &&
+          !(value >= 0xd800 && value <= 0xdfff)
+          ? String.fromCodePoint(value)
+          : entity;
       }
       return namedEntities[code.toLowerCase()] ?? entity;
-    })
-    .replace(/^\\---\s*$/gm, "---")
-    .replace(/^(\s*)\\-\s+/gm, "$1- ")
-    .replace(/^\*\*(#{1,6}\s.+?)\*\*$/gm, "$1")
-    .replace(/\\\(\[(https?:\/\/[^\]]+)\]\((https?:\/\/[^)]+)\)\\\)/g, "($2)")
+    });
+
+  // The API may return Markdown escaped for transport. Undo those escapes
+  // before applying structural cleanup, including inside YAML and code fences.
+  normalized = normalized
+    .replace(/\\(?=[\\\`*_{}\[\]()#+.!|>~-])/g, "")
+    .replace(/^([ \t]*)\*\*(#{1,6}[ \t]+.+?)\*\*[ \t]*$/gm, "$1$2")
+    .replace(/\[([A-Z][A-Z0-9_-]*)\]\(\[([^\]]+)\]\((https?:\/\/[^)]+)\)\)/g, "[$1]($3)")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
-    .trim() + "\n";
+    .trim();
+
+  // Guarantee a clean YAML frontmatter boundary when present.
+  normalized = normalized.replace(/^\\?---[ \t]*\n/, "---\n");
+  return normalized + "\n";
 }
 
 

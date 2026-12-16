@@ -147,6 +147,9 @@ export default function GitLabContentEnginePage() {
       });
       if (!wfRes.ok) throw new Error("Multi-agent workflow failed.");
       const completedJob = await wfRes.json();
+      if (completedJob?.current_draft?.markdown_body) {
+        completedJob.current_draft.markdown_body = normalizeMarkdownExport(completedJob.current_draft.markdown_body);
+      }
 
       selectJob(completedJob);
       await fetchInitialData();
@@ -169,6 +172,9 @@ export default function GitLabContentEnginePage() {
       });
       if (!res.ok) throw new Error("Stage refinement failed.");
       const updated = await res.json();
+      if (updated?.current_draft?.markdown_body) {
+        updated.current_draft.markdown_body = normalizeMarkdownExport(updated.current_draft.markdown_body);
+      }
       selectJob(updated); await fetchInitialData(); setRefineGuidance("");
       setStatusBanner(`Reran '${stage}' stage successfully.`);
     } catch (err: any) { setErrorBanner(err.message); } finally { setLoading(false); }

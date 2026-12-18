@@ -5,7 +5,7 @@ GITLAB_TOKEN on the backend (never in the browser).
 """
 import os
 from typing import Any, Dict, List
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urlparse\nfrom datetime import datetime, timezone
 
 import httpx
 
@@ -135,6 +135,6 @@ def fetch_gitlab_project_context(project_url: str) -> Dict[str, Any]:
             }
             for item in merge_requests
         ],
-        "fetched_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
         "evidence_note": "Commit messages and merge request titles are contributor-written activity metadata, not independently verified technical specifications.",
     }

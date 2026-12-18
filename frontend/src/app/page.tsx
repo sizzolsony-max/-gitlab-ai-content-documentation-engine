@@ -78,6 +78,7 @@ export default function GitLabContentEnginePage() {
   const [reviewComment, setReviewComment] = useState("");
   const [refineGuidance, setRefineGuidance] = useState("");
   const [exportOutput, setExportOutput] = useState<any | null>(null);
+  const [gitlabProjectUrl, setGitlabProjectUrl] = useState("");
 
   const selectJob = (job: any) => {
     setActiveJob(job);
@@ -130,7 +131,11 @@ export default function GitLabContentEnginePage() {
     setStatusBanner("Step 1/3: Creating content job...");
     try {
       const createRes = await fetch(`${API_BASE}/api/content-jobs`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form)
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          source_links: [...(form.source_links || []), ...(gitlabProjectUrl.trim() ? [gitlabProjectUrl.trim()] : [])]
+        })
       });
       if (!createRes.ok) throw new Error("Failed to create content job.");
       const createdJob = await createRes.json();
@@ -344,6 +349,17 @@ export default function GitLabContentEnginePage() {
                     <label className="block text-xs font-medium text-slate-300 mb-1">Assigned Reviewer</label>
                     <input type="text" required value={form.review_owner} onChange={(e) => setForm({ ...form, review_owner: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
                   </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">GitLab Project URL (optional)</label>
+                  <input
+                    type="url"
+                    value={gitlabProjectUrl}
+                    onChange={(e) => setGitlabProjectUrl(e.target.value)}
+                    placeholder="https://gitlab.com/group/project"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">Fetches recent commits and merge requests during context building. Public projects work without a token; private projects need GITLAB_TOKEN configured on the backend.</p>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Raw Technical Inputs</label>

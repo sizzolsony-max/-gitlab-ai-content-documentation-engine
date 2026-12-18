@@ -5,7 +5,8 @@ GITLAB_TOKEN on the backend (never in the browser).
 """
 import os
 from typing import Any, Dict, List
-from urllib.parse import quote, urlparse\nfrom datetime import datetime, timezone
+from urllib.parse import quote, urlparse
+from datetime import datetime, timezone
 
 import httpx
 

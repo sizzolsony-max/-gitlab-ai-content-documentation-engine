@@ -30,6 +30,8 @@ def extract_gitlab_project_urls(source_links: List[str]) -> List[str]:
         if parsed.scheme != "https" or parsed.hostname != base.hostname:
             continue
         path = parsed.path.strip("/")
+        if "/-/" in path:
+            path = path.split("/-/", 1)[0]
         if path.endswith(".git"):
             path = path[:-4]
         parts = [part for part in path.split("/") if part]

@@ -439,6 +439,34 @@ export default function GitLabContentEnginePage() {
                     </ul>
                   )}
                 </div>
+                {(activeJob.context_pack.gitlab_project_contexts || []).length > 0 && (
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase text-slate-300">Live GitLab Repository Activity</h3>
+                      <p className="text-[11px] text-amber-300 mt-1">Fetched from the GitLab API. Commit messages and MR titles are contributor-written context, not verified technical facts.</p>
+                    </div>
+                    {activeJob.context_pack.gitlab_project_contexts.map((repoContext: any) => (
+                      <div key={repoContext.project.id} className="space-y-2">
+                        <a className="text-xs font-semibold text-sky-400 underline" href={repoContext.project.web_url} target="_blank" rel="noreferrer">{repoContext.project.path_with_namespace}</a>
+                        <p className="text-[11px] text-slate-400">Default branch: {repoContext.project.default_branch || "Not specified"} · {repoContext.commits.length} commits · {repoContext.merge_requests.length} merge requests</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <p className="text-[10px] uppercase text-slate-500 mb-1">Recent commits</p>
+                            {repoContext.commits.map((commit: any) => (
+                              <a key={commit.short_id} className="block text-[11px] text-slate-300 hover:text-sky-400 truncate" href={commit.web_url} target="_blank" rel="noreferrer">{commit.short_id} · {commit.title}</a>
+                            ))}
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase text-slate-500 mb-1">Recent merge requests</p>
+                            {repoContext.merge_requests.map((mr: any) => (
+                              <a key={mr.iid} className="block text-[11px] text-slate-300 hover:text-sky-400 truncate" href={mr.web_url} target="_blank" rel="noreferrer">!{mr.iid} · {mr.title} ({mr.state})</a>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div>
                   <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Retrieved technical references (lexical ranking only)</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -16,7 +16,7 @@ Engineering teams receive technical context in different forms, including releas
 
 This project demonstrates a governed workflow for preparing technical content. A user creates a content job, reviews a context package assembled from the supplied input and a curated knowledge set, runs the five-stage workflow, inspects the draft and quality signals, records a human review decision, and prepares an approved draft for export.
 
-The application is a prototype, not a production GitLab integration. Its capabilities and limitations are documented explicitly in the final project report.
+The application includes read-only GitLab project integration: add a GitLab project URL during intake to fetch recent commits and merge requests into the context package and draft. Public projects work without credentials; private projects require a backend-only `GITLAB_TOKEN`. Repository activity is labelled as contributor-written context and is not promoted to verified technical facts. The application does not create or merge GitLab merge requests.
 
 ## Product areas
 
@@ -47,7 +47,7 @@ Semantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_A
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 
-### Optional live source fetching
+### Live GitLab project context\n\nAdd a project URL (for example, `https://gitlab.com/group/project`) in the Content Intake form. The backend fetches project metadata, up to eight recent commits, and up to eight recently updated merge requests through the GitLab REST API. Only HTTPS URLs on the configured GitLab host are accepted. Public projects need no token. For private projects, set `GITLAB_TOKEN` as a secret environment variable on the backend with read access to the project. Never put the token in frontend code.\n\nCommit messages and merge-request titles are contributor-written metadata; the workflow labels them as review context, not independently verified technical facts. Inspect actual diffs and approved specifications before publishing.\n\nOptional backend variables:\n\n```env\nGITLAB_URL=https://gitlab.com\nGITLAB_TOKEN=\n```\n\n### Optional live source fetching
 
 The repository includes an opt-in fetcher controlled by `ENABLE_LIVE_SOURCE_FETCH` (default: `false`). When enabled, it restricts requests to HTTPS pages on approved GitLab documentation/project hosts, applies timeout and response-size limits, does not follow redirects, and records a content hash and fetch time.
 
@@ -129,7 +129,7 @@ python -m pytest -v
 - Add claim-level semantic verification and source freshness checks.
 - Add durable asynchronous orchestration, retries, and recovery.
 - Move to managed database infrastructure with migrations, backups, and retention controls.
-- Add GitLab API integration for controlled branch and merge-request creation; current export prepares a payload only.
+- Add write-enabled GitLab integration for creating a branch and merge request after explicit human approval; current integration is read-only.
 - Expand security, privacy, and adversarial testing.
 - Measure reviewer rework, factuality, latency, and approval-cycle time on a reviewed evaluation set.
 

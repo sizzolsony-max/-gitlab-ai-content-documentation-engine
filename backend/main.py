@@ -23,6 +23,7 @@ from backend.schemas import (
 )
 from ai.crew import GitLabMultiAgentEngine
 from data.knowledge_seed import GITLAB_KNOWLEDGE_BASE, DEMO_SCENARIOS
+from backend.gitlab_integration import extract_gitlab_project_urls, fetch_gitlab_project_context, GitLabIntegrationError
 
 load_dotenv()
 
@@ -175,6 +176,19 @@ def build_context_pack(payload: ContextPackRequest):
         serialized = _serialize_job(job)
         context_pack = ai_engine.build_context_pack(serialized)
 
+        # Fetch live repository activity for GitLab project URLs supplied in source links.
+        # This is contextual metadata only; it is deliberately not promoted to verified facts.
+        gitlab_contexts = []
+        for project_url in extract_gitlab_project_urls(serialized.get("source_links", [])):
+            try:
+                gitlab_contexts.append(fetch_gitlab_project_context(project_url))
+            except GitLabIntegrationError as exc:
+                context_pack.setdefault("identified_gaps", []).append(str(exc))
+        context_pack["gitlab_project_contexts"] = gitlab_contexts
+        context_pack.setdefault("applied_style_rules", []).append(
+            "GitLab commit and merge-request metadata is contributor-written activity context, not verified product truth; confirm technical details against diffs or approved specifications."
+        )
+
         job.context_pack_json = json.dumps(context_pack)
         job.status = JobStatus.CONTEXT_PREP.value
         _append_audit(
@@ -202,6 +216,59 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         job.context_pack_json = json.dumps(context_pack)
 
         draft_output = ai_engine.run_full_workflow(serialized, context_pack)
+
+        # Include live GitLab activity as clearly labelled review context, never as verified facts.
+        gitlab_contexts = context_pack.get("gitlab_project_contexts", [])
+        if gitlab_contexts:
+            activity_sections = []
+            for gitlab_context in gitlab_contexts:
+                project = gitlab_context.get("project", {})
+                lines = [
+                    f"### Project: {project.get('path_with_namespace') or project.get('name')}",
+                    f"- Project: {project.get('web_url')}",
+                    f"- Default branch: {project.get('default_branch') or 'Not specified'}",
+                    "",
+                    "**Recent commits (contributor-written commit messages):**",
+                ]
+                commits = gitlab_context.get("commits", [])
+                lines.extend(
+                    f"- `{item.get('short_id', '')}` — {item.get('title', 'Untitled commit')} ([view commit]({item.get('web_url')}))"
+                    for item in commits
+                )
+                if not commits:
+                    lines.append("- No recent commits returned.")
+                lines.extend(["", "**Recent merge requests (titles are contributor-written):**"])
+                merge_requests = gitlab_context.get("merge_requests", [])
+                lines.extend(
+                    f"- !{item.get('iid')} — {item.get('title', 'Untitled merge request')} ({item.get('state', 'unknown')}) ([view MR]({item.get('web_url')}))"
+                    for item in merge_requests
+                )
+                if not merge_requests:
+                    lines.append("- No merge requests returned.")
+                lines.extend([
+                    "",
+                    "> Review note: This is live repository activity metadata, not a verified technical specification. Inspect the actual diffs and approved documentation before treating any change as a product fact."
+                ])
+                activity_sections.append("\n".join(lines))
+            draft_output["markdown_body"] = (
+                draft_output.get("markdown_body", "")
+                + "\n\n## Live GitLab Repository Activity (review required)\n"
+                + "\n\n".join(activity_sections)
+            )
+            draft_output.setdefault("technical_risk_flags", []).append(
+                "Live GitLab activity is included as context only. Verify commit and merge-request details against actual diffs or approved specifications before publishing."
+            )
+            draft_output.setdefault("reviewer_questions", []).append(
+                "Inspect the linked GitLab commits and merge-request diffs; contributor-written titles and messages are not proof of technical behavior."
+            )
+            draft_output.setdefault("stage_logs", []).append({
+                "agent": "gitlab_repository_reader",
+                "status": "completed",
+                "prompt_version": "gitlab-api-v1",
+                "duration_ms": 0,
+                "summary": f"Fetched {sum(len(x.get('commits', [])) for x in gitlab_contexts)} commits and {sum(len(x.get('merge_requests', [])) for x in gitlab_contexts)} merge requests from {len(gitlab_contexts)} GitLab project(s)."
+            })
+
         # Normalize at generation time so malformed transport escapes never enter
         # the persisted draft, review editor, approval record, or export.
         draft_output["markdown_body"] = _normalize_markdown_export(draft_output.get("markdown_body", ""))

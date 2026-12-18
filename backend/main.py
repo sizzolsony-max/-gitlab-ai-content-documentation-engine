@@ -232,7 +232,7 @@ def run_agent_workflow(payload: WorkflowRunRequest):
                 ]
                 commits = gitlab_context.get("commits", [])
                 lines.extend(
-                    f"- \`{item.get('short_id', '')}\` — {item.get('title', 'Untitled commit')} ([view commit]({item.get('web_url')}))"
+                    f"- `{item.get('short_id', '')}` — {item.get('title', 'Untitled commit')} ([view commit]({item.get('web_url')}))"
                     for item in commits
                 )
                 if not commits:
@@ -249,11 +249,11 @@ def run_agent_workflow(payload: WorkflowRunRequest):
                     "",
                     "> Review note: This is live repository activity metadata, not a verified technical specification. Inspect the actual diffs and approved documentation before treating any change as a product fact."
                 ])
-                activity_sections.append("\\n".join(lines))
+                activity_sections.append("\n".join(lines))
             draft_output["markdown_body"] = (
                 draft_output.get("markdown_body", "")
-                + "\\n\\n## Live GitLab Repository Activity (review required)\\n"
-                + "\\n\\n".join(activity_sections)
+                + "\n\n## Live GitLab Repository Activity (review required)\n"
+                + "\n\n".join(activity_sections)
             )
             draft_output.setdefault("technical_risk_flags", []).append(
                 "Live GitLab activity is included as context only. Verify commit and merge-request details against actual diffs or approved specifications before publishing."

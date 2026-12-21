@@ -77,7 +77,7 @@ export default function GitLabContentEnginePage() {
   const [reviewerRole, setReviewerRole] = useState("technical_reviewer");
   const [reviewComment, setReviewComment] = useState("");
   const [refineGuidance, setRefineGuidance] = useState("");
-  const [exportOutput, setExportOutput] = useState<any | null>(null);
+  const [exportOutput, setExportOutput] = useState<any | null>(null);\n  const [gitlabMrOutput, setGitlabMrOutput] = useState<any | null>(null);
 
   const selectJob = (job: any) => {
     setActiveJob(job);
@@ -216,6 +216,20 @@ export default function GitLabContentEnginePage() {
     if (!activeJob) return;
     setLoading(true); setErrorBanner("");
     try {
+      if (exportFormat === "gitlab_mr") {
+        const mrRes = await fetch(`${API_BASE}/api/publish/gitlab-mr`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: activeJob.id, exported_by: reviewerName })
+        });
+        const mrData = await mrRes.json();
+        if (!mrRes.ok) throw new Error(mrData.detail || "GitLab merge request creation failed.");
+        setGitlabMrOutput(mrData);
+        selectJob(mrData.job);
+        setGitlabMrOutput(mrData);
+        await fetchInitialData();
+        setStatusBanner(`Created GitLab merge request #${mrData.merge_request_iid}.`);
+        return;
+      }
       const res = await fetch(`${API_BASE}/api/publish/export`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ job_id: activeJob.id, export_format: exportFormat, exported_by: reviewerName })
@@ -571,6 +585,19 @@ export default function GitLabContentEnginePage() {
                       <button onClick={() => handleExport("markdown")} disabled={loading} className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-white">Export Markdown</button>
                       <button onClick={() => handleExport("gitlab_mr")} disabled={loading} className="py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white flex items-center justify-center gap-1"><GitMerge className="w-3.5 h-3.5" /> GitLab MR</button>
                     </div>
+                    {gitlabMrOutput && (
+                      <div className="p-3 rounded bg-slate-950 border border-emerald-700/50 space-y-2">
+                        <div className="text-[11px] text-emerald-300 font-mono">
+                          GitLab merge request created: #{gitlabMrOutput.merge_request_iid}
+                        </div>
+                        {gitlabMrOutput.merge_request_url && (
+                          <a href={gitlabMrOutput.merge_request_url} target="_blank" rel="noreferrer" className="text-xs text-orange-300 hover:underline">
+                            Open merge request in GitLab
+                          </a>
+                        )}
+                        <div className="text-[10px] text-slate-400">The merge request is open for human review. The application does not merge it automatically.</div>
+                      </div>
+                    )}
                     {exportOutput && (
                       <div className="p-3 rounded bg-slate-950 border border-emerald-700/50 space-y-3">
                         <div className="text-[11px] text-emerald-300 font-mono">

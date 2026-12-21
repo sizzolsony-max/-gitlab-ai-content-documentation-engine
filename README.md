@@ -8,6 +8,7 @@ A deployed prototype for turning engineering inputs into structured, source-refe
 - **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
+- **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
 
 ## Project overview

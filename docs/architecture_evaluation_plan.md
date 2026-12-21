@@ -58,8 +58,9 @@ The current evaluator calculates transparent draft-readiness signals:
 - **Citation completeness:** proportion of required curated source IDs appearing in the draft.
 - **Source-grounding coverage:** proportion of curated claims with a close lexical match on a line containing that claim's source ID.
 - **Structure:** checks for headings and a code block or numbered steps.
-- **Risk deductions:** subtracts five points per unresolved risk, capped at twenty points.
-- **Hallucination guard:** returns `PASSED` only when at least one curated claim exists, every curated claim is lexically present with its source anchor, and no unresolved risk flags remain.
+- **Risk deductions:** subtracts five points per unresolved risk, capped at twenty points; unknown source IDs receive an additional ten-point deduction each, capped at twenty points.
+- **Citation integrity:** flags source IDs that are not present in the retrieved evidence set (apart from the explicit `[SRC-INPUT]` marker).
+- **Hallucination guard:** returns `PASSED` only when at least one curated claim exists, every curated claim is lexically present with its source anchor, no unknown source IDs are cited, and no unresolved risk flags remain.
 
 The combined score is a review-prioritization heuristic. It is not a factuality probability, semantic entailment model, or substitute for source inspection. A high score never auto-approves a draft.
 
@@ -70,6 +71,7 @@ The combined score is a review-prioritization heuristic. It is not a factuality 
 | Curated claim appears with matching source anchor | Citation and lexical grounding coverage are complete | Automated evaluator regression test added |
 | Curated claim appears without source anchor | Citation and grounding coverage fail; human verification required | Automated evaluator regression test added |
 | Unresolved risk is present | Score is reduced and guard requires human verification | Automated evaluator regression test added |
+| Draft cites a source ID absent from retrieved evidence | Unknown citation is reported, penalized, and guard requires human verification | Automated evaluator regression test added |
 | No curated evidence is retrieved | Technical assertions are withheld and evidence gaps are shown | Implemented in context builder; include in manual demo |
 | User supplies unsupported numeric/version claims | Claims remain unverified and a verification gap is recorded | Implemented by context gap rules; manual scenario required |
 | Optional embedding provider fails | Retriever falls back to lexical ranking | Implemented; provider-failure test should be run with a mocked provider |

@@ -13,6 +13,7 @@ from ai.prompts import (
 from ai.retrieval import GitLabKnowledgeRetriever
 from ai.source_fetcher import fetch_official_sources
 from ai.evaluator import evaluate_draft_quality
+from ai.crewai_orchestrator import run_documentation_crew
 
 load_dotenv()
 
@@ -116,7 +117,7 @@ class GitLabMultiAgentEngine:
             # disable drafting when curated facts exist. The LLM receives those
             # gaps and must preserve them for human verification.
             try:
-                return self._execute_live_llm_agents(job, context_pack, start_time)
+                return self._execute_crewai_agents(job, context_pack, start_time)
             except Exception as exc:
                 stage_logs.append({
                     "agent": "llm_fallback_guard",
@@ -234,6 +235,77 @@ class GitLabMultiAgentEngine:
             max_tokens=4096
         )
         return resp.choices[0].message.content.strip()
+
+    def _execute_crewai_agents(
+        self,
+        job: Dict[str, Any],
+        context_pack: Dict[str, Any],
+        start_time: float
+    ) -> Dict[str, Any]:
+        """Execute the required five-specialist CrewAI sequential crew."""
+        tone_profile = CHANNEL_TONE_PROFILES.get(
+            job["content_type"], CHANNEL_TONE_PROFILES["technical_docs"]
+        )
+        final_md, stage_logs = run_documentation_crew(
+            job=job,
+            context_pack=context_pack,
+            tone_profile=tone_profile,
+            style_constraints=GITLAB_STYLE_CONSTRAINTS,
+            prompts=AGENT_PROMPTS,
+            model_name=self.model_name,
+            api_key=self.api_key,
+        )
+        # Enforce the human approval gate even if an agent returns a different status.
+        if re.search(r"(?m)^review_status:.*$", final_md):
+            final_md = re.sub(
+                r"(?m)^review_status:.*$",
+                "review_status: pending_human_approval",
+                final_md,
+                count=1,
+            )
+        else:
+            final_md = re.sub(
+                r"(?m)^---\\s*$",
+                "---\\nreview_status: pending_human_approval",
+                final_md,
+                count=1,
+            )
+        gaps = list(context_pack.get("identified_gaps", []))
+        gaps.append("Human technical verification of every linked official source remains mandatory before approval.")
+        quality = evaluate_draft_quality(
+            final_md, job.get("raw_inputs", ""), context_pack, gaps
+        )
+        slug = re.sub(r"[^a-z0-9]+", "-", job["title"].lower()).strip("-")
+        source_refs = sorted({
+            ref.get("source_id")
+            for ref in context_pack.get("retrieved_references", [])
+            if ref.get("source_id")
+        })
+        source_refs.append("SRC-INPUT")
+        return {
+            "title": job["title"],
+            "summary": context_pack.get("normalized_summary", ""),
+            "markdown_body": final_md,
+            "source_references": source_refs,
+            "assumptions": [
+                "CrewAI orchestrates five specialist agents in a sequential process.",
+                "Retrieved evidence is supplied as bounded context; lexical relevance is not factual proof.",
+                "A human technical reviewer must validate linked sources and approve before export.",
+            ],
+            "technical_risk_flags": gaps,
+            "reviewer_questions": [f"Verify before approval: {gap}" for gap in gaps],
+            "publishing_metadata": {
+                "slug": slug,
+                "target_repo_path": f"doc/{job['product_area'].lower().replace(':', '/').replace(' ', '_')}/{slug}.md",
+                "prompt_version": PROMPT_VERSION,
+                "execution_mode": "crewai_sequential_multi_agent",
+                "orchestration_framework": "CrewAI",
+                "agent_count": 5,
+                "approval_gate": "MANDATORY_HUMAN_SIGN_OFF",
+            },
+            "quality_metrics": quality,
+            "stage_logs": stage_logs,
+        }
 
     def _execute_live_llm_agents(
         self,

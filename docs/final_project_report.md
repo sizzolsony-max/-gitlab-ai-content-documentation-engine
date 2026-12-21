@@ -221,7 +221,7 @@ The short demonstration should show the real deployed application:
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
-- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Add `GEMINI_API_KEY` to Render and verify a live CrewAI/Gemini run (the current preview uses the deterministic fallback).\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 

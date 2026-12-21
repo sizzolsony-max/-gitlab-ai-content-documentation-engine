@@ -165,10 +165,10 @@ def run_documentation_crew(
             "agent": key,
             "framework": "CrewAI",
             "status": "completed",
-            "duration_ms": 0,
+            "duration_ms": int(getattr(output, "execution_time", 0) * 1000) if output is not None else 0,
             "summary": (str(output_text).strip().replace("\n", " ")[:240]
                         if output_text else "CrewAI task completed; task-level output unavailable."),
         })
     if logs:
-        logs[-1]["duration_ms"] = total_ms
+        logs[-1]["crew_duration_ms"] = total_ms
     return final_markdown, logs

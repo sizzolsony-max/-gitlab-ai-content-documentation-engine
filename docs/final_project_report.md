@@ -221,9 +221,14 @@ The short demonstration should show the real deployed application:
 - [x] README and API documentation are included.
 - [x] Backend and frontend CI checks are configured.
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
-- [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
+- [x] Source-grounding boundaries and prototype limitations are documented.
+- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [ ] Confirm Render has deployed the latest submission branch commit; the last deployment observed during the audit was behind the branch head.
-- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [x] GitLab backend credentials are configured.\n- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.\n- [ ] Record the demonstration video.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
+- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.
+- [x] GitLab backend credentials are configured.
+- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.
+- [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
 ## 15. Conclusion

@@ -2,8 +2,8 @@
 ## Final Project Report
 
 **Project type:** Deployed prototype  
-**Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app  
-**Backend:** https://gitlab-ai-content-engine-preview.onrender.com  
+**Frontend:** https://gitlab-ai-content-documenta-git-1af88e-sizzolsony-maxs-projects.vercel.app  
+**Backend:** https://gitlab-ai-content-engine-crewai-preview.onrender.com  
 **API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs  
 **Source repository:** https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine  
 **Demo video:** Pending upload — add the viewable Google Drive URL before final submission.

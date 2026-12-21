@@ -25,8 +25,8 @@ State the intended users: technical writers, product/documentation owners, and e
 ## 2:20–3:20 — Five-stage workflow
 1. Open **Workflow Console**.
 2. Walk through Context Reader, Documentation Writer, Technical Reviewer, Tone Optimizer, and Publishing Coordinator.
-3. Explain accurately that these are five sequential Python stages; do not describe them as CrewAI agents.
-4. If live LLM mode is enabled on the backend, point out the live mode label. Otherwise explain that the reproducible deterministic grounded mode is being used.
+3. Show the five specialist agents and explain that the live path uses CrewAI `Agent`, `Task`, and a sequential `Crew`. Confirm the execution mode in the stage trace; if the provider is unavailable, state that the deterministic fallback is running rather than claiming a live CrewAI run.
+4. Point out whether the execution mode is `crewai_sequential_multi_agent` or the deterministic fallback. Do not claim CrewAI executed unless the run metadata confirms it.
 5. Mention that a provider failure falls back to grounded synthesis rather than failing the job.
 
 ## 3:20–4:30 — Draft quality and safety

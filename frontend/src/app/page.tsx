@@ -7,7 +7,7 @@ import {
   Layers, Lock, Unlock, History
 } from "lucide-react";
 
-const API_BASE = "https://gitlab-ai-content-engine-api-kbsz.onrender.com";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://gitlab-ai-content-engine-api-kbsz.onrender.com").replace(/\/+$/, "");
 
 function normalizeMarkdownExport(markdown: string): string {
   const namedEntities: Record<string, string> = {

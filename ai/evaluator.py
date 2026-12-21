@@ -42,6 +42,16 @@ def evaluate_draft_quality(
     unique_citations = sorted(set(citations_found))
 
     verified_facts = context_pack.get("verified_reference_facts") or []
+    known_source_ids = {
+        item.get("source_id") or item.get("id")
+        for item in (context_pack.get("retrieved_references") or [])
+        if item.get("source_id") or item.get("id")
+    }
+    known_source_ids.update(
+        fact.get("source_id") for fact in verified_facts if fact.get("source_id")
+    )
+    known_source_ids.add("SRC-INPUT")
+    unknown_citations = sorted(set(unique_citations) - known_source_ids)
     required_source_ids = sorted({
         fact.get("source_id")
         for fact in verified_facts
@@ -77,15 +87,21 @@ def evaluate_draft_quality(
     )
 
     risk_penalty = min(20.0, len(risk_flags) * 5.0)
+    unknown_citation_penalty = min(20.0, len(unknown_citations) * 10.0)
     overall_quality = round(max(0.0, min(
         100.0,
         citation_score * 0.35
         + structure_score * 0.25
         + source_grounding_score * 0.40
         - risk_penalty
+        - unknown_citation_penalty
     )), 1)
 
-    all_claims_supported = bool(verified_facts) and len(supported_facts) == len(verified_facts)
+    all_claims_supported = (
+        bool(verified_facts)
+        and len(supported_facts) == len(verified_facts)
+        and not unknown_citations
+    )
     return {
         "overall_quality_score": overall_quality,
         "citation_completeness_score": citation_score,
@@ -95,6 +111,9 @@ def evaluate_draft_quality(
         "citations_detected": unique_citations,
         "unresolved_risk_count": len(risk_flags),
         "risk_penalty_points": risk_penalty,
+        "unknown_citations": unknown_citations,
+        "unknown_citation_count": len(unknown_citations),
+        "unknown_citation_penalty_points": unknown_citation_penalty,
         "verified_claims_supported": len(supported_facts),
         "verified_claims_total": len(verified_facts),
         "required_sources_cited": len(cited_source_ids),

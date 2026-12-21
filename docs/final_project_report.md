@@ -2,9 +2,9 @@
 ## Final Project Report
 
 **Project type:** Deployed prototype  
-**Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app  
-**Backend:** https://gitlab-ai-content-engine-api-kbsz.onrender.com  
-**API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs  
+**Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app  
+**Backend:** https://gitlab-ai-content-engine-preview.onrender.com  
+**API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs  
 **Source repository:** https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine  
 **Demo video:** Pending upload — add the viewable Google Drive URL before final submission.
 
@@ -148,9 +148,9 @@ SQLite is used by default for application persistence. The application audit his
 
 ### Live links
 
-- Frontend: https://gitlab-ai-content-documentation-eng-henna.vercel.app
-- Backend: https://gitlab-ai-content-engine-api-kbsz.onrender.com
-- API docs: https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
+- Frontend: https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
+- Backend: https://gitlab-ai-content-engine-preview.onrender.com
+- API docs: https://gitlab-ai-content-engine-preview.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
 
 ## 9. Architecture and evaluation evidence

@@ -77,12 +77,14 @@ export default function GitLabContentEnginePage() {
   const [reviewerRole, setReviewerRole] = useState("technical_reviewer");
   const [reviewComment, setReviewComment] = useState("");
   const [refineGuidance, setRefineGuidance] = useState("");
-  const [exportOutput, setExportOutput] = useState<any | null>(null);\n  const [gitlabMrOutput, setGitlabMrOutput] = useState<any | null>(null);
+  const [exportOutput, setExportOutput] = useState<any | null>(null);
+  const [gitlabMrOutput, setGitlabMrOutput] = useState<any | null>(null);
 
   const selectJob = (job: any) => {
     setActiveJob(job);
     setEditedMarkdown(job?.current_draft?.markdown_body || "");
     setExportOutput(null);
+    setGitlabMrOutput(null);
   };
 
   const fetchInitialData = async () => {

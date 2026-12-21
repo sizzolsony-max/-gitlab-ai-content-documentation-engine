@@ -38,7 +38,7 @@ The application is a prototype, not a production GitLab integration. Its capabil
 
 **Implementation note:** These stages are sequential Python methods. The project does not currently use the CrewAI framework.
 
-Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
+Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a credential supported by the selected LiteLLM provider) on the backend. The default model is configured by `MODEL_NAME`. Live drafting is allowed when curated source-backed facts exist, even if the context builder has raised review warnings; those warnings are carried into the draft and keep the hallucination guard in human-verification status. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs the deterministic grounded workflow. Never place provider keys in frontend variables or commit them.
 
 ## Retrieval and source grounding
 
@@ -157,6 +157,7 @@ python -m pytest -v
 - [x] Backend service is configured on Render.
 - [x] README, final project report, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
+- [x] Regression tests cover live-LLM eligibility with unresolved review warnings and provider-failure fallback.
 - [x] Latest backend deployment to Render completed successfully.
 - [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record and upload the demo video to Google Drive.

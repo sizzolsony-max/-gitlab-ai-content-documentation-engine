@@ -1,4 +1,5 @@
 import os
+import json
 import re
 import time
 from typing import Dict, Any, List
@@ -239,21 +240,32 @@ class GitLabMultiAgentEngine:
             model_name=self.model_name,
             api_key=self.api_key,
         )
-        # Enforce the human approval gate even if an agent returns a different status.
-        if re.search(r"(?m)^review_status:.*$", final_md):
-            final_md = re.sub(
-                r"(?m)^review_status:.*$",
-                "review_status: pending_human_approval",
-                final_md,
-                count=1,
-            )
+        # Rebuild required frontmatter from trusted job metadata. Never let an agent
+        # approve or publish its own output, and never depend on the model to emit YAML.
+        metadata = {
+            "title": job["title"],
+            "stage": job["product_area"],
+            "content_type": job["content_type"],
+            "audience": job["audience"],
+            "owner": job["owner"],
+            "review_status": "pending_human_approval",
+            "prompt_version": PROMPT_VERSION,
+        }
+        frontmatter_match = re.match(r"(?s)^\\s*---\\s*\\n(.*?)\\n---\\s*(.*)$", final_md.strip())
+        if frontmatter_match:
+            existing_lines = [
+                line for line in frontmatter_match.group(1).splitlines()
+                if not re.match(
+                    r"^\\s*(title|stage|content_type|audience|owner|review_status|prompt_version)\\s*:",
+                    line,
+                )
+            ]
+            body = frontmatter_match.group(2).strip()
         else:
-            final_md = re.sub(
-                r"(?m)^---\s*$",
-                "---\nreview_status: pending_human_approval",
-                final_md,
-                count=1,
-            )
+            existing_lines = []
+            body = final_md.strip()
+        trusted_lines = [f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in metadata.items()]
+        final_md = "---\\n" + "\\n".join(existing_lines + trusted_lines) + "\\n---\\n\\n" + body + "\\n"
         gaps = list(context_pack.get("identified_gaps", []))
         gaps.append("Human technical verification of every linked official source remains mandatory before approval.")
         quality = evaluate_draft_quality(

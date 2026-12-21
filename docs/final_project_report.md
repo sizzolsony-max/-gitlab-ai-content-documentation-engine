@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The codebase implements five specialist CrewAI agents and tasks orchestrated by a sequential Crew, supported by hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. A deterministic grounded fallback remains available when live model execution is disabled or unavailable. The Render environment now contains a Gemini key, but live CrewAI execution must still be confirmed from a fresh run's execution-mode metadata. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The codebase implements five specialist CrewAI agents and tasks orchestrated by a sequential Crew, supported by hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. A deterministic grounded fallback remains available when live model execution is disabled or unavailable. The Render environment contains a Gemini credential, but a recent live provider attempt returned HTTP 503 and the application fell back to grounded synthesis; successful live CrewAI execution must still be confirmed from a fresh run's execution-mode metadata. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -76,7 +76,7 @@ The application exposes the seeded knowledge/style material and operational job 
 7. **Review:** a human reviewer records an approval or other review decision.
 8. **Export:** the API enforces the approval gate before preparing the export payload.
 
-The Markdown/CMS export endpoint prepares content for downstream use. A separate optional GitLab publishing endpoint can create a documentation branch, commit the approved file, and open a merge request when `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` are configured on the backend. The application never merges the request automatically; a human must review and merge it.
+The Markdown/CMS export endpoint prepares content for downstream use. A separate optional GitLab publishing endpoint can create a documentation branch, commit the approved file, and open a merge request The backend credentials are configured, but a real branch/commit/merge-request transaction has not yet been verified. The application never merges the request automatically; a human must review and merge it.
 
 ## 5. AI workflow, prompts, and quality controls
 
@@ -125,7 +125,8 @@ The backend is built with Python and FastAPI. The API supports the following cor
 | GET | `/api/content-jobs/{job_id}` | Retrieve job details and workflow output |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported refinement stage |
-| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |\n| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit, and merge request for an approved draft (backend credentials required) |
+| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
+| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit, and merge request for an approved draft (backend credentials required) |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
 Interactive request and response schemas are available at the deployed FastAPI `/docs` page.
@@ -138,7 +139,8 @@ SQLite is used by default for application persistence. The application audit his
 |---|---|
 | Frontend | Next.js 14, React, TypeScript, Tailwind CSS |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy |
-| AI orchestration | CrewAI agents, tasks, and sequential Crew |\n| Model integration | Optional LiteLLM-compatible Gemini integration |
+| AI orchestration | CrewAI agents, tasks, and sequential Crew |
+| Model integration | Optional LiteLLM-compatible Gemini integration |
 | Retrieval | Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback |
 | Persistence | SQLite by default |
 | Automated tests | pytest and FastAPI TestClient |
@@ -148,8 +150,8 @@ SQLite is used by default for application persistence. The application audit his
 
 ### Live links
 
-- Frontend: https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
-- Backend: https://gitlab-ai-content-engine-preview.onrender.com
+- Frontend: https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
+- Backend: https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - API docs: https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
 
@@ -221,7 +223,7 @@ The short demonstration should show the real deployed application:
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
-- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [x] GitLab backend credentials are configured.\n- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
@@ -229,4 +231,4 @@ The short demonstration should show the real deployed application:
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 
-The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A live CrewAI run still depends on configuring `GEMINI_API_KEY` in the deployed backend. Actual GitLab merge-request creation likewise requires backend-only `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` values. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.
+The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A Gemini credential is configured in the deployed backend, but a recent provider request returned HTTP 503 and successful live CrewAI execution remains unverified. GitLab backend credentials are configured, but a real merge-request transaction remains unverified. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.

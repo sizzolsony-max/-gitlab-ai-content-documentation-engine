@@ -49,7 +49,7 @@ flowchart TD
 | Review | `POST /api/drafts/{job_id}/review` | Approval, rejection, or change request recorded |
 | Export | `POST /api/publish/export` | Export payload only after approval |
 
-The five workflow stages are sequential Python methods. They are not separate CrewAI agents or a distributed orchestration service. Live LLM calls are optional and disabled by default; the deterministic grounded path is the reproducible demonstration mode.
+The five workflow stages are sequential Python methods. They are not separate CrewAI agents or a distributed orchestration service. Live LLM calls are optional and disabled by default. When enabled with a provider credential and at least one curated verified fact, live drafting can proceed even when non-fatal evidence gaps exist; those gaps remain visible review flags and prevent the hallucination guard from passing. Provider calls use a bounded timeout/retry and fall back to deterministic grounded synthesis on failure.
 
 ## 4. Evaluation signals
 
@@ -69,6 +69,7 @@ The combined score is a review-prioritization heuristic. It is not a factuality 
 | Scenario | Expected behavior | Evidence status |
 |---|---|---|
 | Curated claim appears with matching source anchor | Citation and lexical grounding coverage are complete | Automated evaluator regression test added |
+| Prompt input contains quoted instructions or retrieved text | Prompts treat source contents as untrusted data and preserve evidence rules | Prompt constraints updated; manual adversarial demo recommended |
 | Curated claim appears without source anchor | Citation and grounding coverage fail; human verification required | Automated evaluator regression test added |
 | Unresolved risk is present | Score is reduced and guard requires human verification | Automated evaluator regression test added |
 | Draft cites a source ID absent from retrieved evidence | Unknown citation is reported, penalized, and guard requires human verification | Automated evaluator regression test added |
@@ -77,7 +78,8 @@ The combined score is a review-prioritization heuristic. It is not a factuality 
 | No curated evidence is retrieved | Technical assertions are withheld and evidence gaps are shown | Implemented in context builder; include in manual demo |
 | User supplies unsupported numeric/version claims | Claims remain unverified and a verification gap is recorded | Implemented by context gap rules; manual scenario required |
 | Optional embedding provider fails | Retriever falls back to lexical ranking | Implemented; provider-failure test should be run with a mocked provider |
-| Optional live LLM provider fails | Workflow falls back to deterministic grounded synthesis | Implemented; provider-failure test should be run with a mocked provider |
+| Optional live LLM provider fails | Workflow falls back to deterministic grounded synthesis | Automated mocked-provider regression test added |
+| Curated evidence exists but context contains unresolved review gaps | Live drafting may proceed, but the gap remains visible and the guard requires human verification | Automated regression test added |
 | Creator attempts self-approval | API rejects the approval attempt for the creator role | Implemented; identity is not authenticated by the prototype |
 | Export is attempted before approval | API blocks export | Implemented; verify in the live demo |
 | Approved draft is exported | Markdown/export payload is prepared | Implemented; no GitLab merge request is created |
@@ -89,7 +91,7 @@ The GitHub Actions workflow runs:
 1. Backend pytest suite.
 2. Frontend Next.js production build.
 
-The pull request adds evaluator regression tests for source-anchor matching, missing source anchors, and risk deductions. A passing build or test suite verifies only the paths covered by those checks; it does not prove semantic factual accuracy or every deployed end-to-end journey.
+The pull request adds evaluator regression tests for source-anchor matching, missing source anchors, risk deductions, unknown citation IDs, retrieval relevance, embedding fallback, live-LLM eligibility with review gaps, and provider-failure fallback. A passing build or test suite verifies only the paths covered by those checks; it does not prove semantic factual accuracy or every deployed end-to-end journey.
 
 ## 6. Security, reliability, and operational limits
 

@@ -111,8 +111,10 @@ class GitLabMultiAgentEngine:
             and not self.api_key.startswith("PASTE_")
             and live_llm_enabled
             and context_pack.get("verified_reference_facts")
-            and not context_pack.get("identified_gaps")
         ):
+            # Evidence gaps remain visible as review flags, but they should not
+            # disable drafting when curated facts exist. The LLM receives those
+            # gaps and must preserve them for human verification.
             try:
                 return self._execute_live_llm_agents(job, context_pack, start_time)
             except Exception as exc:
@@ -181,7 +183,10 @@ class GitLabMultiAgentEngine:
                 {"role": "system", "content": f"You are {role}. Goal: {goal}"},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.2
+            temperature=0.2,
+            timeout=45,
+            num_retries=1,
+            max_tokens=4096
         )
         return resp.choices[0].message.content.strip()
 
@@ -253,7 +258,7 @@ class GitLabMultiAgentEngine:
                 "slug": slug,
                 "target_repo_path": f"doc/{job['product_area'].lower().replace(':', '/').replace(' ', '_')}/{slug}.md",
                 "prompt_version": PROMPT_VERSION,
-                "execution_mode": "multi_agent_live_llm",
+                "execution_mode": "live_llm_five_stage",
                 "approval_gate": "MANDATORY_HUMAN_SIGN_OFF"
             },
             "quality_metrics": quality,

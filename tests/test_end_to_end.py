@@ -12,7 +12,9 @@ def test_health_and_knowledge_endpoints():
     assert kb.status_code == 200
     assert len(kb.json()["demo_scenarios"]) >= 4
 
-def test_end_to_end_workflow_and_governance_gate():
+def test_end_to_end_workflow_and_governance_gate(monkeypatch):
+    monkeypatch.delenv("GITLAB_TOKEN", raising=False)
+    monkeypatch.delenv("GITLAB_PROJECT_ID", raising=False)
     create_res = client.post("/api/content-jobs", json={
         "title": "Test CI/CD Cache Fallback Keys",
         "content_type": "release_notes",
@@ -69,6 +71,13 @@ def test_end_to_end_workflow_and_governance_gate():
     })
     assert approve_res.status_code == 200
     assert approve_res.json()["status"] == "approved"
+
+    blocked_gitlab_publish = client.post("/api/publish/gitlab-mr", json={
+        "job_id": job_id,
+        "exported_by": "reviewer@gitlab.com"
+    })
+    assert blocked_gitlab_publish.status_code == 503
+    assert "GITLAB_TOKEN" in blocked_gitlab_publish.json()["detail"]
 
     export_res = client.post("/api/publish/export", json={
         "job_id": job_id,

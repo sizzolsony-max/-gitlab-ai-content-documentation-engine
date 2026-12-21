@@ -77,3 +77,26 @@ def test_live_llm_provider_failure_falls_back_to_grounded_workflow(monkeypatch):
     assert result["publishing_metadata"]["execution_mode"] == "grounded_pipeline"
     assert result["stage_logs"][0]["agent"] == "llm_fallback_guard"
     assert result["stage_logs"][0]["status"] == "recovered"
+
+
+
+def test_crewai_output_frontmatter_is_rebuilt_with_pending_human_approval(monkeypatch):
+    monkeypatch.setenv("ENABLE_LIVE_LLM_DRAFTING", "true")
+    engine = GitLabMultiAgentEngine()
+    engine.api_key = "test-provider-key"
+    logs = [
+        {"agent": name, "framework": "CrewAI", "status": "completed", "duration_ms": 1, "summary": "mocked"}
+        for name in ["context_reader", "documentation_writer", "technical_reviewer", "tone_optimizer", "publishing_coordinator"]
+    ]
+    monkeypatch.setattr(
+        "ai.crew.run_documentation_crew",
+        lambda **kwargs: ("---\\ntitle: Wrong title\\nreview_status: approved\\n---\\n# Draft", logs),
+    )
+
+    result = engine.run_full_workflow(_job(), _context())
+    markdown = result["markdown_body"]
+
+    assert markdown.startswith("---\\n")
+    assert 'title: "Per-cache fallback keys"' in markdown
+    assert 'review_status: "pending_human_approval"' in markdown
+    assert "review_status: approved" not in markdown

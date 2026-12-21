@@ -220,22 +220,6 @@ class GitLabMultiAgentEngine:
         ]
         return updated
 
-    def _call_llm(self, role: str, goal: str, prompt: str) -> str:
-        from litellm import completion
-        resp = completion(
-            model=self.model_name,
-            api_key=self.api_key,
-            messages=[
-                {"role": "system", "content": f"You are {role}. Goal: {goal}"},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.2,
-            timeout=45,
-            num_retries=1,
-            max_tokens=4096
-        )
-        return resp.choices[0].message.content.strip()
-
     def _execute_crewai_agents(
         self,
         job: Dict[str, Any],
@@ -305,81 +289,6 @@ class GitLabMultiAgentEngine:
             },
             "quality_metrics": quality,
             "stage_logs": stage_logs,
-        }
-
-    def _execute_live_llm_agents(
-        self,
-        job: Dict[str, Any],
-        context_pack: Dict[str, Any],
-        start_time: float
-    ) -> Dict[str, Any]:
-        stage_logs = []
-        tone_profile = CHANNEL_TONE_PROFILES.get(job["content_type"], CHANNEL_TONE_PROFILES["technical_docs"])
-        refs_text = "\n".join(
-            f"- [{r['source_id']}] {r['title']}: {r['snippet']}"
-            for r in context_pack["retrieved_references"]
-        )
-
-        t0 = time.time()
-        p1 = AGENT_PROMPTS["context_reader"]["task_template"].format(
-            title=job["title"], content_type=job["content_type"], raw_inputs=job["raw_inputs"],
-            retrieved_context=refs_text, style_constraints=GITLAB_STYLE_CONSTRAINTS
-        )
-        context_summary = self._call_llm(AGENT_PROMPTS["context_reader"]["role"], AGENT_PROMPTS["context_reader"]["goal"], p1)
-        stage_logs.append({"agent": "context_reader", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": int((time.time() - t0) * 1000), "summary": "Normalized technical inputs and mapped RAG references."})
-
-        t0 = time.time()
-        p2 = AGENT_PROMPTS["documentation_writer"]["task_template"].format(
-            content_type=job["content_type"], audience=job["audience"], target_channel=job["target_channel"],
-            expected_length=job.get("expected_length", "medium"), context_pack=f"{context_summary}\n\n{context_pack}",
-            tone_profile=tone_profile, style_constraints=GITLAB_STYLE_CONSTRAINTS
-        )
-        draft_md = self._call_llm(AGENT_PROMPTS["documentation_writer"]["role"], AGENT_PROMPTS["documentation_writer"]["goal"], p2)
-        stage_logs.append({"agent": "documentation_writer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": int((time.time() - t0) * 1000), "summary": f"Generated source-grounded {job['content_type']} draft."})
-
-        t0 = time.time()
-        p3 = AGENT_PROMPTS["technical_reviewer"]["task_template"].format(context_pack=str(context_pack), draft_content=draft_md)
-        reviewed_md = self._call_llm(AGENT_PROMPTS["technical_reviewer"]["role"], AGENT_PROMPTS["technical_reviewer"]["goal"], p3)
-        stage_logs.append({"agent": "technical_reviewer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": int((time.time() - t0) * 1000), "summary": "Audited claims against source facts and flagged gaps."})
-
-        t0 = time.time()
-        p4 = AGENT_PROMPTS["tone_optimizer"]["task_template"].format(
-            content_type=job["content_type"], audience=job["audience"], tone_profile=tone_profile,
-            style_constraints=GITLAB_STYLE_CONSTRAINTS, verified_draft=reviewed_md
-        )
-        toned_md = self._call_llm(AGENT_PROMPTS["tone_optimizer"]["role"], AGENT_PROMPTS["tone_optimizer"]["goal"], p4)
-        stage_logs.append({"agent": "tone_optimizer", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": int((time.time() - t0) * 1000), "summary": "Aligned voice with GitLab Pajamas & channel guidelines."})
-
-        t0 = time.time()
-        p5 = AGENT_PROMPTS["publishing_coordinator"]["task_template"].format(
-            prompt_version=PROMPT_VERSION, title=job["title"], product_area=job["product_area"],
-            content_type=job["content_type"], audience=job["audience"], owner=job["owner"], optimized_draft=toned_md
-        )
-        final_md = self._call_llm(AGENT_PROMPTS["publishing_coordinator"]["role"], AGENT_PROMPTS["publishing_coordinator"]["goal"], p5)
-        stage_logs.append({"agent": "publishing_coordinator", "status": "completed", "prompt_version": PROMPT_VERSION, "duration_ms": int((time.time() - t0) * 1000), "summary": "Packaged YAML frontmatter & human approval gate."})
-
-        risk_flags = list(context_pack["identified_gaps"])
-        source_refs = [r["source_id"] for r in context_pack["retrieved_references"]] + ["SRC-INPUT"]
-        quality = evaluate_draft_quality(final_md, job["raw_inputs"], context_pack, risk_flags)
-        slug = re.sub(r"[^a-z0-9]+", "-", job["title"].lower()).strip("-")
-
-        return {
-            "title": job["title"],
-            "summary": context_pack["normalized_summary"],
-            "markdown_body": final_md,
-            "source_references": source_refs,
-            "assumptions": ["Human technical and editorial approval required before GitLab MR export."],
-            "technical_risk_flags": risk_flags,
-            "reviewer_questions": [f"Verify before approval: {g}" for g in risk_flags] or ["Confirm target GitLab milestone before merging."],
-            "publishing_metadata": {
-                "slug": slug,
-                "target_repo_path": f"doc/{job['product_area'].lower().replace(':', '/').replace(' ', '_')}/{slug}.md",
-                "prompt_version": PROMPT_VERSION,
-                "execution_mode": "live_llm_five_stage",
-                "approval_gate": "MANDATORY_HUMAN_SIGN_OFF"
-            },
-            "quality_metrics": quality,
-            "stage_logs": stage_logs
         }
 
     def _execute_grounded_agents(

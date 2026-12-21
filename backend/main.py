@@ -61,12 +61,20 @@ app = FastAPI(
     description="Governed multi-agent content generation, source grounding, human review, and GitLab MR publishing."
 )
 
+# Restrict browser origins instead of combining wildcard CORS with credentials.
+# Set FRONTEND_ORIGINS to a comma-separated allowlist in the deployment environment.
+_default_origins = "https://gitlab-ai-content-documentation-eng-henna.vercel.app,http://localhost:3000"
+_allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 ai_engine = GitLabMultiAgentEngine()

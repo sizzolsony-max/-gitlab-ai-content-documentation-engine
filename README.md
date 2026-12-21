@@ -4,7 +4,7 @@ A deployed AI documentation workflow that uses five specialist CrewAI agents to 
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documenta-git-1af88e-sizzolsony-maxs-projects.vercel.app
+- **Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
@@ -77,7 +77,7 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |\n| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
-Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs).
+Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs).
 
 ## Technology stack
 
@@ -107,7 +107,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Live LLM drafting and live source fetching are opt-in. The current preview has `ENABLE_LIVE_LLM_DRAFTING=true`, but does not yet have `GEMINI_API_KEY`; therefore deployed end-to-end runs currently use the deterministic grounded fallback. Add `GEMINI_API_KEY` to the Render backend environment and redeploy to exercise the live CrewAI/Gemini path. For actual GitLab merge-request publishing, add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to the same backend service. Never put these secrets in the frontend or repository.
+Live LLM drafting and live source fetching are opt-in. The Render backend environment now contains `GEMINI_API_KEY`. A live CrewAI/Gemini execution is not yet confirmed: verify that a newly generated job reports `crewai_sequential_multi_agent` (not `grounded_pipeline`) before claiming live model execution. For actual GitLab merge-request publishing, add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to the same backend service. Never put these secrets in the frontend or repository.
 
 ### Frontend
 
@@ -160,7 +160,7 @@ python -m pytest -v
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
 - [ ] Deploy and verify the latest CrewAI-enabled backend branch on Render.
-- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Add `GEMINI_API_KEY` to Render and verify a live CrewAI/Gemini run (current preview uses deterministic fallback).\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
+- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
 - [ ] Record and upload the demo video to Google Drive.
 - [ ] Add the viewable Google Drive URL above.
 

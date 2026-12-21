@@ -2,6 +2,7 @@ import sys
 from types import ModuleType, SimpleNamespace
 
 from ai.crewai_orchestrator import run_documentation_crew
+from ai.prompts import AGENT_PROMPTS
 
 
 class FakeAgent:
@@ -64,7 +65,7 @@ def test_crewai_orchestrator_builds_five_specialist_agents_and_sequential_tasks(
         },
         tone_profile="Concise and factual.",
         style_constraints="Do not invent facts.",
-        prompts={"context_reader": {"version": "v-test"}},
+        prompts=AGENT_PROMPTS,
         model_name="gemini/gemini-2.5-flash",
         api_key="test-key",
     )

@@ -154,13 +154,13 @@ python -m pytest -v
 ## Final submission status
 
 - [x] Source repository is available.
-- [x] Frontend production deployment is available.
+- [x] Public Vercel preview deployment is available; production deployment has not been changed.
 - [x] Backend service is configured on Render.
 - [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
 - [ ] Deploy and verify the latest CrewAI-enabled backend branch on Render.
-- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
+- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
 - [ ] Record and upload the demo video to Google Drive.
 - [ ] Add the viewable Google Drive URL above.
 

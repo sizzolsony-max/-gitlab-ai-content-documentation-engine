@@ -2,9 +2,9 @@
 ## Final Project Report
 
 **Project type:** Deployed prototype  
-**Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app  
-**Backend:** https://gitlab-ai-content-engine-api-kbsz.onrender.com  
-**API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs  
+**Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app  
+**Backend:** https://gitlab-ai-content-engine-preview.onrender.com  
+**API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs  
 **Source repository:** https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine  
 **Demo video:** Pending upload — add the viewable Google Drive URL before final submission.
 
@@ -92,7 +92,7 @@ The current export prepares content for downstream use. It does not create a liv
 
 ### 5.2 LLM configuration
 
-The repository includes an optional LiteLLM-compatible path for live model drafting. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported provider credential on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
+The repository includes an optional LiteLLM-compatible path for live model drafting. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a supported provider credential) on the backend. Live drafting can run when curated facts exist even if review warnings remain; warnings are preserved and require human verification. Provider calls are bounded by a timeout and retry, and failures fall back to deterministic grounded synthesis. The default demonstration path remains deterministic and reproducible.
 
 ### 5.3 Quality evaluation
 
@@ -148,20 +148,24 @@ SQLite is used by default for application persistence. The application audit his
 
 ### Live links
 
-- Frontend: https://gitlab-ai-content-documentation-eng-henna.vercel.app
-- Backend: https://gitlab-ai-content-engine-api-kbsz.onrender.com
-- API docs: https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
+- Frontend: https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
+- Backend: https://gitlab-ai-content-engine-preview.onrender.com
+- API docs: https://gitlab-ai-content-engine-preview.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
 
-## 9. Testing and reliability
+## 9. Architecture and evaluation evidence
 
-The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The latest merged change also passed the four checks reported on PR #5.
+A separate [architecture and evaluation plan](architecture_evaluation_plan.md) documents the system flow, trust boundaries, API mapping, evaluator definitions, regression/acceptance matrix, security limits, and final demo checklist. It distinguishes automated regression coverage from manual checks and future work so that planned capabilities are not presented as completed evidence.
+
+## 10. Testing and reliability
+
+The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The earlier merged baseline on PR #5 passed four reported checks. This submission branch adds regression coverage for evidence matching, missing source anchors, unresolved risks, unknown citation IDs, and the CORS allowlist; the current branch's fresh CI result is tracked on PR #11.
 
 The test strategy covers core job/workflow behavior, evaluator behavior, source-fetching allowlist and disabled-by-default behavior, and invalid source-fetch inputs. A successful CI run demonstrates that the configured automated checks passed; it does not by itself prove every deployed user journey or every possible model output is correct.
 
 Before final hand-in, the deployed workflow should be exercised in the browser from job creation through review and export. The demonstration recording should show the actual live behavior.
 
-## 10. Security, governance, and limitations
+## 11. Security, governance, and limitations
 
 The prototype includes several safeguards: backend-held configuration, opt-in external fetching, source-host restrictions, explicit unverified-source labels, an approval gate before export, and a basic application audit history.
 
@@ -178,7 +182,7 @@ The following limitations must be understood:
 - Export prepares a payload; there is no live GitLab merge-request creation or CMS publishing integration.
 - The prototype has not been validated for handling confidential unreleased product data in a production environment.
 
-## 11. Future roadmap
+## 12. Future roadmap
 
 A production-oriented next phase should prioritize:
 
@@ -191,7 +195,7 @@ A production-oriented next phase should prioritize:
 7. More comprehensive security, privacy, and adversarial testing.
 8. Evaluation against a reviewed dataset with measured factuality, reviewer rework, latency, and approval-cycle metrics.
 
-## 12. Demonstration plan
+## 13. Demonstration plan
 
 The short demonstration should show the real deployed application:
 
@@ -207,7 +211,7 @@ The short demonstration should show the real deployed application:
 
 **Demo video link:** Pending recording and upload. After uploading to Google Drive, set general access to “Anyone with the link” and permission to “Viewer”, then add the share URL here.
 
-## 13. Submission checklist
+## 14. Submission checklist
 
 - [x] Source repository is available.
 - [x] Frontend is deployed on Vercel.
@@ -221,7 +225,7 @@ The short demonstration should show the real deployed application:
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
-## 14. Conclusion
+## 15. Conclusion
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 

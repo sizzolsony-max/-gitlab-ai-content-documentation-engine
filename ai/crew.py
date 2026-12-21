@@ -111,8 +111,10 @@ class GitLabMultiAgentEngine:
             and not self.api_key.startswith("PASTE_")
             and live_llm_enabled
             and context_pack.get("verified_reference_facts")
-            and not context_pack.get("identified_gaps")
         ):
+            # Evidence gaps remain visible as review flags, but they should not
+            # disable drafting when curated facts exist. The LLM receives those
+            # gaps and must preserve them for human verification.
             try:
                 return self._execute_live_llm_agents(job, context_pack, start_time)
             except Exception as exc:
@@ -134,27 +136,67 @@ class GitLabMultiAgentEngine:
         stage: str,
         reviewer_guidance: str
     ) -> Dict[str, Any]:
+        """Rerun a stage with deterministic checks and preserve human-review requirements."""
+        rerun_started = time.perf_counter()
         markdown = current_draft.get("markdown_body", "")
         risk_flags = list(current_draft.get("technical_risk_flags", []))
         reviewer_notes = list(current_draft.get("reviewer_questions", []))
 
-        if reviewer_guidance.strip():
-            reviewer_notes.append(f"Reviewer Guidance Applied ({stage}): {reviewer_guidance.strip()}")
-
         if stage == "technical_review":
-            markdown = re.sub(r"(?i)\bmaybe\b.*?(?:\.|\n)", "[REMOVED UNVERIFIED CLAIM — NEEDS SME CONFIRMATION]\n", markdown)
-            risk_flags = [f for f in risk_flags if "informal" not in f.lower()]
-            if reviewer_guidance.strip():
-                markdown += f"\n\n### Technical Verification Update\n- {reviewer_guidance.strip()} `[SRC-INPUT]`\n"
+            # Re-evaluate the current draft against curated facts. This is a
+            # conservative lexical coverage check, not semantic fact verification.
+            quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, [])
+            verified_total = quality.get("verified_claims_total", 0)
+            verified_supported = quality.get("verified_claims_supported", 0)
+            findings = []
+            if not verified_total:
+                findings.append("No curated source-backed facts are available; technical claims cannot be cleared.")
+            elif verified_supported < verified_total:
+                findings.append(
+                    f"Only {verified_supported} of {verified_total} curated facts have a matching claim and source anchor in the draft."
+                )
+            if quality.get("unknown_citations"):
+                findings.append(
+                    "Unknown citation IDs detected: " + ", ".join(quality["unknown_citations"]) + "."
+                )
+            if quality.get("required_sources_total", 0) > quality.get("required_sources_cited", 0):
+                findings.append("One or more required source references are not cited in the draft.")
+            # Never represent a lexical match as proof that a source is true or current.
+            findings.append("Human technical verification of every linked official source remains mandatory before approval.")
+            risk_flags = list(dict.fromkeys(findings))
+            reviewer_notes = [f"Technical review: {item}" for item in findings]
+            if findings:
+                block = "\n## Technical Reviewer Findings\n" + "\n".join(
+                    f"- **[HUMAN VERIFICATION REQUIRED]** {item}" for item in findings
+                ) + "\n"
+                if "## Technical Reviewer Findings" in markdown:
+                    markdown = re.sub(
+                        r"(?ms)^## Technical Reviewer Findings\n.*?(?=^## |\Z)",
+                        block.lstrip("\n"),
+                        markdown
+                    )
+                else:
+                    markdown = markdown.rstrip() + "\n\n" + block.lstrip("\n")
+            quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, risk_flags)
         elif stage == "tone_optimization":
             markdown = markdown.replace("pull request", "merge request").replace("Pull Request", "Merge Request")
             markdown = markdown.replace("will allow users to", "allows you to").replace("users can", "you can")
             if reviewer_guidance.strip():
                 markdown += f"\n\n> **Editorial Note:** {reviewer_guidance.strip()}\n"
+            quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, risk_flags)
         elif stage == "publish_prep":
-            markdown = markdown.replace("review_status: pending_human_approval", "review_status: ready_for_final_signoff")
+            # Publishing preparation must never mark a draft approved.
+            markdown = re.sub(
+                r"(?m)^review_status:.*$",
+                "review_status: pending_human_approval",
+                markdown
+            )
+            quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, risk_flags)
+        else:
+            raise ValueError(f"Unsupported selective rerun stage: {stage}")
 
-        quality = evaluate_draft_quality(markdown, job["raw_inputs"], context_pack, risk_flags)
+        if reviewer_guidance.strip() and stage != "technical_review":
+            reviewer_notes.append(f"Reviewer Guidance Applied ({stage}): {reviewer_guidance.strip()}")
 
         updated = dict(current_draft)
         updated["markdown_body"] = markdown
@@ -166,8 +208,13 @@ class GitLabMultiAgentEngine:
                 "agent": stage,
                 "status": "completed_rerun",
                 "prompt_version": PROMPT_VERSION,
-                "duration_ms": 310,
-                "summary": f"Selective rerun completed for stage '{stage}'."
+                "duration_ms": int((time.perf_counter() - rerun_started) * 1000),
+                "summary": (
+                    f"Selective rerun completed with {len(risk_flags)} review finding(s); "
+                    "human source verification remains required."
+                    if stage == "technical_review"
+                    else f"Selective rerun completed for stage '{stage}'."
+                )
             }
         ]
         return updated
@@ -181,7 +228,10 @@ class GitLabMultiAgentEngine:
                 {"role": "system", "content": f"You are {role}. Goal: {goal}"},
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.2
+            temperature=0.2,
+            timeout=45,
+            num_retries=1,
+            max_tokens=4096
         )
         return resp.choices[0].message.content.strip()
 
@@ -253,7 +303,7 @@ class GitLabMultiAgentEngine:
                 "slug": slug,
                 "target_repo_path": f"doc/{job['product_area'].lower().replace(':', '/').replace(' ', '_')}/{slug}.md",
                 "prompt_version": PROMPT_VERSION,
-                "execution_mode": "multi_agent_live_llm",
+                "execution_mode": "live_llm_five_stage",
                 "approval_gate": "MANDATORY_HUMAN_SIGN_OFF"
             },
             "quality_metrics": quality,

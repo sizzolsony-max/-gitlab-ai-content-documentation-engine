@@ -58,15 +58,23 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="GitLab AI Content & Documentation Engine API",
     version="1.0.0",
-    description="Governed multi-agent content generation, source grounding, human review, and GitLab MR publishing."
+    description="Governed five-stage content workflow, source grounding, human review, and approved export preparation."
 )
 
+# Restrict browser origins instead of combining wildcard CORS with credentials.
+# Set FRONTEND_ORIGINS to a comma-separated allowlist in the deployment environment.
+_default_origins = "https://gitlab-ai-content-documentation-eng-henna.vercel.app,https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app,http://localhost:3000"
+_allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 ai_engine = GitLabMultiAgentEngine()
@@ -210,7 +218,7 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         draft_record = {
             "version": f"v{version_num}",
             "created_at": datetime.utcnow().isoformat() + "Z",
-            "trigger": "full_multi_agent_pipeline",
+            "trigger": "full_five_stage_workflow",
             **draft_output
         }
         versions.append(draft_record)
@@ -220,9 +228,9 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         job.status = JobStatus.IN_REVIEW.value
         _append_audit(
             job,
-            "multi_agent_crew",
+            "five_stage_workflow",
             "DRAFT_GENERATED",
-            f"Generated {draft_record['version']} via 5-agent workflow (Quality: {draft_output['quality_metrics']['overall_quality_score']}%)."
+            f"Generated {draft_record['version']} via five-stage workflow (Quality: {draft_output['quality_metrics']['overall_quality_score']}%)."
         )
         db.commit()
         db.refresh(job)

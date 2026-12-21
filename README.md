@@ -4,10 +4,12 @@ A deployed prototype for turning engineering inputs into structured, source-refe
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app
-- **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
+- **Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
+- **Backend API:** https://gitlab-ai-content-engine-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
+- **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
+- **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
 
 ## Project overview
@@ -37,7 +39,7 @@ The application is a prototype, not a production GitLab integration. Its capabil
 
 **Implementation note:** These stages are sequential Python methods. The project does not currently use the CrewAI framework.
 
-Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
+Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a credential supported by the selected LiteLLM provider) on the backend. The default model is configured by `MODEL_NAME`. Live drafting is allowed when curated source-backed facts exist, even if the context builder has raised review warnings; those warnings are carried into the draft and keep the hallucination guard in human-verification status. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs the deterministic grounded workflow. Never place provider keys in frontend variables or commit them.
 
 ## Retrieval and source grounding
 
@@ -87,6 +89,11 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 - **Tests:** pytest and FastAPI TestClient
 - **CI:** GitHub Actions for backend tests and frontend production build
 - **Hosting:** Vercel frontend and Render backend
+
+
+## Deployment configuration and browser security
+
+The frontend API endpoint is configurable at build time with `NEXT_PUBLIC_API_BASE_URL`; if it is not set, the deployed Render API URL above is used. The backend browser-origin allowlist is configured with `FRONTEND_ORIGINS` as a comma-separated list (for example, the production Vercel origin and `http://localhost:3000`). The API does not enable credentialed wildcard CORS. Add a Vercel preview origin explicitly when testing a preview against the shared backend; do not broaden the allowlist to `*`.
 
 ## Run locally
 
@@ -149,8 +156,9 @@ python -m pytest -v
 - [x] Source repository is available.
 - [x] Frontend production deployment is available.
 - [x] Backend service is configured on Render.
-- [x] README, final project report, and API documentation are included.
+- [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
+- [x] Regression tests cover live-LLM eligibility with unresolved review warnings and provider-failure fallback.
 - [x] Latest backend deployment to Render completed successfully.
 - [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record and upload the demo video to Google Drive.

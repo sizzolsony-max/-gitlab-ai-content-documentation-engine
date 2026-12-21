@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, read-only GitLab project activity retrieval, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -104,6 +104,10 @@ The knowledge layer includes a small curated local seed set. Retrieval supports 
 
 The release-note demonstration is grounded in official GitLab documentation and GitLab 16.0 release-note references for per-cache fallback keys. Intake text is not automatically promoted to verified technical evidence. Style guidance is kept separate from technical evidence retrieval.
 
+### Read-only GitLab project activity integration
+
+Content Intake accepts an optional GitLab project URL. During context preparation, the backend uses the GitLab REST API to retrieve project metadata, up to eight recent commits, and up to eight recently updated merge requests. Public projects can be read without credentials; private projects require a backend-only `GITLAB_TOKEN` with read access. The integration accepts HTTPS URLs on the configured GitLab host and performs no write operations. Commit messages and merge-request titles are contributor-authored metadata and are explicitly labelled as unverified review context, not technical evidence. Reviewers must inspect the linked diffs and approved specifications before relying on them.
+
 ### Optional live official-source fetching
 
 The repository includes an opt-in fetcher controlled by `ENABLE_LIVE_SOURCE_FETCH` (default: `false`). When enabled, it accepts a limited number of supplied official GitLab URLs, restricts requests to HTTPS on approved GitLab documentation/project hosts, applies timeout and response-size limits, does not follow redirects, and records a content hash and fetch time.
@@ -157,7 +161,7 @@ SQLite is used by default for application persistence. The application audit his
 
 The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The latest merged change also passed the four checks reported on PR #5.
 
-The test strategy covers core job/workflow behavior, evaluator behavior, source-fetching allowlist and disabled-by-default behavior, and invalid source-fetch inputs. A successful CI run demonstrates that the configured automated checks passed; it does not by itself prove every deployed user journey or every possible model output is correct.
+The test strategy covers core job/workflow behavior, evaluator behavior, source-fetching allowlist and disabled-by-default behavior, invalid source-fetch inputs, and (on the submission-readiness branch) GitLab project URL validation and mocked GitLab API responses. A successful CI run demonstrates that the configured automated checks passed; it does not by itself prove every deployed user journey or every possible model output is correct.
 
 Before final hand-in, the deployed workflow should be exercised in the browser from job creation through review and export. The demonstration recording should show the actual live behavior.
 
@@ -171,6 +175,7 @@ The following limitations must be understood:
 - The approval gate demonstrates workflow logic but is not a substitute for production authorization.
 - The audit history is not immutable or tamper-proof.
 - The curated corpus is small and in-process; hybrid embedding retrieval is optional and is not a persisted, production-scale vector database.
+- GitLab project activity is read-only and limited to project metadata, recent commit metadata, and merge-request metadata; actual diffs are not ingested or semantically verified.
 - The workflow stages are sequential Python methods, not CrewAI agents/orchestration.
 - Live source fetching is optional and fetched content remains unverified until a human checks it.
 - The LLM path is optional and disabled by default.
@@ -216,6 +221,7 @@ The short demonstration should show the real deployed application:
 - [x] Backend and frontend CI checks are configured.
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.
+- [x] Read-only GitLab project context integration is documented with its evidence limitations.
 - [x] Latest backend deployment to Render completed successfully.
 - [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record the demonstration video.

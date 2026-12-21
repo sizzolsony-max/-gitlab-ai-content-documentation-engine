@@ -9,6 +9,7 @@ A deployed prototype for turning engineering inputs into structured, source-refe
 - **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
+- **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
 
 ## Project overview
@@ -155,7 +156,7 @@ python -m pytest -v
 - [x] Source repository is available.
 - [x] Frontend production deployment is available.
 - [x] Backend service is configured on Render.
-- [x] README, final project report, and API documentation are included.
+- [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility with unresolved review warnings and provider-failure fallback.
 - [x] Latest backend deployment to Render completed successfully.

@@ -518,6 +518,7 @@ export default function GitLabContentEnginePage() {
                         Supported claims: {activeJob.current_draft.quality_metrics.verified_claims_supported ?? "—"} / {activeJob.current_draft.quality_metrics.verified_claims_total ?? "—"}
                         {" • "}Required sources cited: {activeJob.current_draft.quality_metrics.required_sources_cited ?? "—"} / {activeJob.current_draft.quality_metrics.required_sources_total ?? "—"}
                         {" • "}Risk deduction: {activeJob.current_draft.quality_metrics.risk_penalty_points ?? "—"} points
+                        {" • "}Unknown source IDs: {activeJob.current_draft.quality_metrics.unknown_citation_count ?? 0}
                       </div>
                       <p className="sm:col-span-3 text-[10px] leading-relaxed text-slate-500">{activeJob.current_draft.quality_metrics.scoring_note || "Score reflects draft readiness checks, not a factual-accuracy probability."}</p>
                     </div>

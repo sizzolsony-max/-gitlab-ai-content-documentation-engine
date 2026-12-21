@@ -1,12 +1,12 @@
 # GitLab: AI Content & Documentation Engine
 
-A deployed prototype for turning engineering inputs into structured, source-referenced documentation drafts through a five-stage workflow, transparent quality checks, and a human approval gate.
+A deployed AI documentation workflow that uses five specialist CrewAI agents to turn engineering inputs into structured, source-referenced drafts, with transparent quality checks and a mandatory human approval gate.
 
 ## Live application
 
 - **Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-preview.onrender.com
-- **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
+- **Interactive API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
@@ -37,9 +37,9 @@ The application is a prototype, not a production GitLab integration. Its capabil
 4. **Tone Optimizer:** Applies editorial and audience-specific writing guidance.
 5. **Publishing Coordinator:** Adds metadata and prepares the review/export handoff.
 
-**Implementation note:** These stages are sequential Python methods. The project does not currently use the CrewAI framework.
+**Orchestration:** When live LLM drafting is enabled and a backend provider key is configured, the five specialists are instantiated as real CrewAI `Agent` objects and run as a `Crew` with `Process.sequential`. Their outputs are chained through task context. If live model execution is disabled or the provider fails, the application uses a deterministic, evidence-constrained fallback and records that mode explicitly; the fallback is not represented as a CrewAI execution.
 
-Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a credential supported by the selected LiteLLM provider) on the backend. The default model is configured by `MODEL_NAME`. Live drafting is allowed when curated source-backed facts exist, even if the context builder has raised review warnings; those warnings are carried into the draft and keep the hallucination guard in human-verification status. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs the deterministic grounded workflow. Never place provider keys in frontend variables or commit them.
+CrewAI live orchestration is opt-in so deployments without a model credential remain usable. To activate the five-agent CrewAI path, set `ENABLE_LIVE_LLM_DRAFTING=true`, configure `GEMINI_API_KEY` on the backend, and set `MODEL_NAME` to a supported provider model. The current default is `gemini/gemini-2.5-flash`. The crew runs five specialist agents—Context Reader, Documentation Writer, Technical Reviewer, Tone Optimizer, and Publishing Coordinator—in a sequential process. Evidence gaps remain visible and require human verification. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs deterministic grounded synthesis. Never place provider keys in frontend variables or commit them.
 
 ## Retrieval and source grounding
 
@@ -83,7 +83,7 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 
 - **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
-- **LLM integration:** Optional LiteLLM-compatible model calls
+- **AI orchestration:** CrewAI agents, tasks, and sequential Crew; LiteLLM-compatible Gemini model integration
 - **Retrieval:** Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback
 - **Persistence:** SQLite by default
 - **Tests:** pytest and FastAPI TestClient
@@ -158,8 +158,8 @@ python -m pytest -v
 - [x] Backend service is configured on Render.
 - [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
-- [x] Regression tests cover live-LLM eligibility with unresolved review warnings and provider-failure fallback.
-- [x] Latest backend deployment to Render completed successfully.
+- [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
+- [ ] Deploy and verify the latest CrewAI-enabled backend branch on Render.
 - [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record and upload the demo video to Google Drive.
 - [ ] Add the viewable Google Drive URL above.

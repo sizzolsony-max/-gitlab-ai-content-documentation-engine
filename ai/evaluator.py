@@ -38,7 +38,7 @@ def evaluate_draft_quality(
     risk_flags: List[str]
 ) -> Dict[str, Any]:
     """Compute explainable draft-readiness metrics, not a factuality probability."""
-    citations_found = re.findall(r"\[(?:SRC|MR|DOC)-[A-Z0-9_-]+\]", markdown_text)
+    citations_found = re.findall(r"\[((?:SRC|MR|DOC)-[A-Z0-9_-]+)\]", markdown_text)
     unique_citations = sorted(set(citations_found))
 
     verified_facts = context_pack.get("verified_reference_facts") or []

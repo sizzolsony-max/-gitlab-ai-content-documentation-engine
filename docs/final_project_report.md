@@ -92,7 +92,7 @@ The current export prepares content for downstream use. It does not create a liv
 
 ### 5.2 LLM configuration
 
-The repository includes an optional LiteLLM-compatible path for live model drafting. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported provider credential on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
+The repository includes an optional LiteLLM-compatible path for live model drafting. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a supported provider credential) on the backend. Live drafting can run when curated facts exist even if review warnings remain; warnings are preserved and require human verification. Provider calls are bounded by a timeout and retry, and failures fall back to deterministic grounded synthesis. The default demonstration path remains deterministic and reproducible.
 
 ### 5.3 Quality evaluation
 

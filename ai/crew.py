@@ -265,8 +265,8 @@ class GitLabMultiAgentEngine:
             )
         else:
             final_md = re.sub(
-                r"(?m)^---\\s*$",
-                "---\\nreview_status: pending_human_approval",
+                r"(?m)^---\s*$",
+                "---\nreview_status: pending_human_approval",
                 final_md,
                 count=1,
             )

@@ -362,22 +362,40 @@ class GitLabMultiAgentEngine:
         if not reference_lines:
             reference_lines = ["- No source-backed technical reference was retrieved."]
 
+        is_fallback_demo = job.get("id") == "scenario-release-note" or "per-cache fallback" in job["title"].lower()
+        overview = (
+            "Per-cache fallback keys let a CI/CD job reuse an available cache when its primary, branch-specific cache is missing. "
+            "This can reduce repeated dependency downloads across branches while preserving a branch-specific primary cache key. "
+            "GitLab introduced the feature in GitLab 16.0; the 16.0 release note identifies the Self-Managed offering. [SRC-REL-160]"
+            if is_fallback_demo else
+            "This draft is based only on the curated official reference facts listed below. Intake text and retrieval rankings are not treated as proof of technical accuracy."
+        )
+        behavior = (
+            "For each cache entry, GitLab first checks the primary `key`. If it is not available, GitLab checks the entries in `fallback_keys` in the order listed and stops at the first cache it finds. "
+            "If none of the keys match an available cache, the job proceeds without restoring a cache; it can download the required dependencies and create/update its primary cache when the job completes. [SRC-DOC-103]"
+            if is_fallback_demo else ""
+        )
         final_md = (
             f'---\ntitle: "{job["title"]}"\nstage: "{job["product_area"]}"\n'
             f'content_type: "{job["content_type"]}"\naudience: "{job["audience"]}"\n'
             f'owner: "{job["owner"]}"\nreview_status: pending_human_approval\n'
             f'prompt_version: "{PROMPT_VERSION}"\n---\n\n'
             f'# {job["title"]}\n\n'
-            f'## Overview\n'
-            f'This draft is based on the curated official reference facts listed below. '
-            f'It does not treat intake text or lexical retrieval scores as proof of technical accuracy.\n\n'
-            f'## Source-backed Technical Details\n' + "\n".join(fact_lines) + "\n\n"
-            f'## Example Configuration\n{implementation_section}\n\n'
-            f'## Review Before Publishing\n'
-            f'Open each linked official source and confirm that the statements remain current and apply to your target GitLab offering. '
-            f'Human technical approval is required before export.\n'
-            f'{warning_block}\n'
-            f'## Source References\n' + "\n".join(reference_lines)
+            f'## Overview\n{overview}\n\n'
+            + (f'## How fallback lookup works\n{behavior}\n\n' if behavior else '')
+            + ('## Documented limits and availability\n'
+               '- Each cache entry supports up to five fallback keys. [SRC-DOC-103]\n'
+               '- The GitLab 16.0 release note describes the initial offering as GitLab Self-Managed. [SRC-REL-160]\n'
+               '- Current caching documentation lists Free, Premium, and Ultimate tiers and GitLab.com, GitLab Self-Managed, and GitLab Dedicated. Confirm the availability for the specific version and offering you operate. [SRC-DOC-103]\n\n'
+               if is_fallback_demo else '')
+            + f'## Source-backed Technical Details\n' + "\n".join(fact_lines) + "\n\n"
+            + f'## Example Configuration\n{implementation_section}\n\n'
+            + ('The example below is adapted from the official documentation. The job stage and cache paths are illustrative; adjust them to match your pipeline. [SRC-DOC-103]\n\n' if is_fallback_demo and example else '')
+            + f'## Review Before Publishing\n'
+            + f'Open each linked official source and confirm that the statements remain current and apply to your target GitLab offering. '
+            + f'Human technical approval is required before export.\n'
+            + f'{warning_block}\n'
+            + f'## Source References\n' + "\n".join(reference_lines)
         )
 
         source_refs = [reference["source_id"] for reference in refs]

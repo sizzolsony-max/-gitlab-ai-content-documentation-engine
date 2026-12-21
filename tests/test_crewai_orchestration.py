@@ -75,3 +75,43 @@ def test_crewai_orchestrator_builds_five_specialist_agents_and_sequential_tasks(
     assert len(FakeCrew.last_agents) == 5
     assert len(FakeCrew.last_tasks) == 5
     assert FakeCrew.last_tasks[-1].kwargs["context"] == FakeCrew.last_tasks[:-1]
+
+
+
+def test_installed_crewai_api_supports_agent_task_and_sequential_crew():
+    from crewai import Agent, Crew, LLM, Process, Task
+
+    llm = LLM(
+        model="gemini/gemini-2.5-flash",
+        api_key="test-key",
+        temperature=0.2,
+        timeout=45,
+        max_tokens=4096,
+    )
+    agent = Agent(
+        role="Technical documentation reviewer",
+        goal="Review source-grounded documentation.",
+        backstory="You are a careful technical reviewer.",
+        llm=llm,
+        verbose=False,
+        allow_delegation=False,
+        max_iter=2,
+    )
+    task = Task(
+        description="Review a short draft.",
+        expected_output="A concise review.",
+        agent=agent,
+        context=None,
+    )
+    crew = Crew(
+        agents=[agent],
+        tasks=[task],
+        process=Process.sequential,
+        verbose=False,
+        memory=False,
+        cache=False,
+    )
+
+    assert crew.process == Process.sequential
+    assert len(crew.agents) == 1
+    assert len(crew.tasks) == 1

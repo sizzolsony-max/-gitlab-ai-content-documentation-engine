@@ -161,7 +161,7 @@ A separate [architecture and evaluation plan](architecture_evaluation_plan.md) d
 
 ## 10. Testing and reliability
 
-The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The earlier merged baseline on PR #5 passed four reported checks. This submission branch adds regression coverage for evidence matching, missing source anchors, unresolved risks, unknown citation IDs, and the CORS allowlist; the current branch's fresh CI result is tracked on PR #11.
+The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The latest recorded GitHub Actions run for submission commit `8c443685c729d641bbfd1d4951d871766ba21a05` (run `50877629124`, PR #12) completed successfully. Its backend test and frontend production-build jobs both passed. This verifies the configured automated checks, not live provider execution or external GitLab publishing.
 
 The test strategy covers core job/workflow behavior, evaluator behavior, source-fetching allowlist and disabled-by-default behavior, and invalid source-fetch inputs. A successful CI run demonstrates that the configured automated checks passed; it does not by itself prove every deployed user journey or every possible model output is correct.
 
@@ -222,7 +222,7 @@ The short demonstration should show the real deployed application:
 - [x] Backend and frontend CI checks are configured.
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
-- [x] Latest backend deployment to Render completed successfully.
+- [ ] Confirm Render has deployed the latest submission branch commit; the last deployment observed during the audit was behind the branch head.
 - [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [x] GitLab backend credentials are configured.\n- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.\n- [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
@@ -230,4 +230,4 @@ The short demonstration should show the real deployed application:
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 
-The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A Gemini credential is configured in the deployed backend, but a recent provider request returned HTTP 503 and successful live CrewAI execution remains unverified. GitLab backend credentials are configured, but a real merge-request transaction remains unverified. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.
+The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A Gemini credential is configured in the deployed backend, but a recent provider request returned HTTP 503 and successful live CrewAI execution remains unverified. GitLab backend credentials are configured, but a real merge-request transaction remains unverified. The last Render deployment observed during the audit used an older commit than the current submission branch; confirm the latest deployment before presenting the preview as running the exact submitted revision. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.

@@ -108,7 +108,7 @@ def evaluate_draft_quality(
         "structure_score": structure_score,
         "source_grounding_score": source_grounding_score,
         "unique_citations_count": len(unique_citations),
-        "citations_detected": unique_citations,
+        "citations_detected": [f"[{source_id}]" for source_id in unique_citations],
         "unresolved_risk_count": len(risk_flags),
         "risk_penalty_points": risk_penalty,
         "unknown_citations": unknown_citations,

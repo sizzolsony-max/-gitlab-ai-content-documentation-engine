@@ -7,5 +7,5 @@ def test_cors_does_not_allow_wildcard_or_credentials():
         if middleware.cls.__name__ == "CORSMiddleware"
     )
     assert "*" not in cors.kwargs["allow_origins"]
-    assert cors.options["allow_credentials"] is False
-    assert "https://gitlab-ai-content-documentation-eng-henna.vercel.app" in cors.options["allow_origins"]
+    assert cors.kwargs["allow_credentials"] is False
+    assert "https://gitlab-ai-content-documentation-eng-henna.vercel.app" in cors.kwargs["allow_origins"]

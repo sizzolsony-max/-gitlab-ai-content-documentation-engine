@@ -76,6 +76,8 @@ def test_crewai_orchestrator_builds_five_specialist_agents_and_sequential_tasks(
     assert len(FakeCrew.last_agents) == 5
     assert len(FakeCrew.last_tasks) == 5
     assert FakeCrew.last_tasks[-1].kwargs["context"] == FakeCrew.last_tasks[:-1]
+    assert "SRC-DOC-1" in FakeCrew.last_tasks[1].kwargs["description"]
+    assert "review_status: pending_human_approval" in FakeCrew.last_tasks[-1].kwargs["description"]
 
 
 

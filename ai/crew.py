@@ -354,10 +354,8 @@ class GitLabMultiAgentEngine:
             source_id = reference["source_id"]
             source_title = reference["title"]
             source_url = reference["source_url"]
-            relevance = round(float(reference.get("relevance_score", 0)) * 100)
             reference_lines.append(
-                f"- [{source_id}]({source_url}) — {source_title}. "
-                f"Lexical relevance: {relevance}% (ranking signal only; not factual confidence)."
+                f"- [{source_id}]({source_url}) — {source_title}."
             )
         if not reference_lines:
             reference_lines = ["- No source-backed technical reference was retrieved."]

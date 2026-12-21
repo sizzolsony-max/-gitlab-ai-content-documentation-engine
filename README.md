@@ -161,8 +161,7 @@ python -m pytest -v
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
 - [x] Deploy the latest CrewAI-enabled backend revision to Render (commit `68fbd5d`); deployment is live and Render health checks return HTTP 200.
-- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n- [ ] Add the viewable Google Drive URL above.
-
+- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n
 ## Contribution statement
 
 This is an individual project completed by the project owner. The project owner independently handled the project planning, implementation, integration, testing, documentation, deployment coordination, and demonstration preparation. No team contribution is being claimed.

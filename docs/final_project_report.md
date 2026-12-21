@@ -76,7 +76,7 @@ The application exposes the seeded knowledge/style material and operational job 
 7. **Review:** a human reviewer records an approval or other review decision.
 8. **Export:** the API enforces the approval gate before preparing the export payload.
 
-The Markdown/CMS export endpoint prepares content for downstream use. A separate optional GitLab publishing endpoint can create a documentation branch, commit the approved file, and open a merge request The backend credentials are configured, but a real branch/commit/merge-request transaction has not yet been verified. The application never merges the request automatically; a human must review and merge it.
+The Markdown/CMS export endpoint prepares content for downstream use. A separate optional GitLab publishing endpoint can create a documentation branch, commit the approved file, and open a merge request. The backend credentials are configured, but a real branch/commit/merge-request transaction has not yet been verified. The application never merges the request automatically; a human must review and merge it.
 
 ## 5. AI workflow, prompts, and quality controls
 
@@ -223,8 +223,7 @@ The short demonstration should show the real deployed application:
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
-- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [x] GitLab backend credentials are configured.\n- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
-- [ ] Record the demonstration video.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [x] GitLab backend credentials are configured.\n- [ ] Verify a real branch/commit/merge-request transaction against the GitLab project.\n- [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
 ## 15. Conclusion

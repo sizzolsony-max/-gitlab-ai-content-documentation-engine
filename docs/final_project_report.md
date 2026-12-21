@@ -76,7 +76,7 @@ The application exposes the seeded knowledge/style material and operational job 
 7. **Review:** a human reviewer records an approval or other review decision.
 8. **Export:** the API enforces the approval gate before preparing the export payload.
 
-The current export prepares content for downstream use. It does not create a live GitLab merge request or publish directly to a CMS.
+The Markdown/CMS export endpoint prepares content for downstream use. A separate optional GitLab publishing endpoint can create a documentation branch, commit the approved file, and open a merge request when `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` are configured on the backend. The application never merges the request automatically; a human must review and merge it.
 
 ## 5. AI workflow, prompts, and quality controls
 
@@ -125,7 +125,7 @@ The backend is built with Python and FastAPI. The API supports the following cor
 | GET | `/api/content-jobs/{job_id}` | Retrieve job details and workflow output |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported refinement stage |
-| POST | `/api/publish/export` | Prepare an approved draft for export |
+| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |\n| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit, and merge request for an approved draft (backend credentials required) |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
 Interactive request and response schemas are available at the deployed FastAPI `/docs` page.
@@ -179,7 +179,7 @@ The following limitations must be understood:
 - Live source fetching is optional and fetched content remains unverified until a human checks it.
 - The LLM path is optional and disabled by default.
 - SQLite is the default database; managed production database operations and migration strategy are future work.
-- Export prepares a payload; there is no live GitLab merge-request creation or CMS publishing integration.
+- GitLab merge-request creation is implemented but requires a backend-only project token and project ID; a real external merge request has not yet been verified in this environment. CMS publishing is not integrated.
 - The prototype has not been validated for handling confidential unreleased product data in a production environment.
 
 ## 12. Future roadmap
@@ -191,7 +191,7 @@ A production-oriented next phase should prioritize:
 3. Claim-level semantic verification with explicit evidence links and human adjudication.
 4. Durable job orchestration, retries, and asynchronous processing for long-running workflows.
 5. Managed database infrastructure, migrations, backups, and retention controls.
-6. GitLab API integration for branch/merge-request creation behind reviewer approval.
+6. Configuration and live validation of the optional GitLab API integration for branch/merge-request creation behind reviewer approval.
 7. More comprehensive security, privacy, and adversarial testing.
 8. Evaluation against a reviewed dataset with measured factuality, reviewer rework, latency, and approval-cycle metrics.
 

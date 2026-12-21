@@ -39,7 +39,7 @@ The application includes an optional GitLab publishing integration that creates 
 
 **Orchestration:** When live LLM drafting is enabled and a backend provider key is configured, the five specialists are instantiated as real CrewAI `Agent` objects and run as a `Crew` with `Process.sequential`. Their outputs are chained through task context. If live model execution is disabled or the provider fails, the application uses a deterministic, evidence-constrained fallback and records that mode explicitly; the fallback is not represented as a CrewAI execution.
 
-CrewAI live orchestration is opt-in so deployments without a model credential remain usable. To activate the five-agent CrewAI path, set `ENABLE_LIVE_LLM_DRAFTING=true`, configure `GEMINI_API_KEY` on the backend, and set `MODEL_NAME` to a supported provider model. The current default is `gemini/gemini-2.5-flash`. The crew runs five specialist agents—Context Reader, Documentation Writer, Technical Reviewer, Tone Optimizer, and Publishing Coordinator—in a sequential process. Evidence gaps remain visible and require human verification. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs deterministic grounded synthesis. Never place provider or GitLab keys in frontend variables or commit them.
+CrewAI live orchestration is opt-in so deployments without a model credential remain usable. To activate the five-agent CrewAI path, set `ENABLE_LIVE_LLM_DRAFTING=true`, configure `GEMINI_API_KEY` on the backend, and set `MODEL_NAME` to a supported provider model. The default model is `gemini/gemini-3.5-flash-lite` (override with `MODEL_NAME` when needed). The crew runs five specialist agents—Context Reader, Documentation Writer, Technical Reviewer, Tone Optimizer, and Publishing Coordinator—in a sequential process. Evidence gaps remain visible and require human verification. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs deterministic grounded synthesis. Never place provider or GitLab keys in frontend variables or commit them.
 
 ## Retrieval and source grounding
 
@@ -74,7 +74,8 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
-| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |\n| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
+| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
+| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
 Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs).
@@ -107,7 +108,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Live LLM drafting and live source fetching are opt-in. The Render backend environment now contains `GEMINI_API_KEY`. A live CrewAI/Gemini execution is not yet confirmed: verify that a newly generated job reports `crewai_sequential_multi_agent` (not `grounded_pipeline`) before claiming live model execution. For actual GitLab merge-request publishing, add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to the same backend service. Never put these secrets in the frontend or repository.
+Live LLM drafting and live source fetching are opt-in. The Render backend has a Gemini credential configured, but a successful live CrewAI/Gemini execution is not yet verified; a recent provider attempt returned HTTP 503 and the application correctly fell back to grounded synthesis. Verify that a fresh job reports `crewai_sequential_multi_agent` (not `grounded_pipeline`) before claiming live model execution. GitLab backend credentials are configured, but actual branch/commit/merge-request creation remains unverified. Never put these secrets in the frontend or repository.
 
 ### Frontend
 
@@ -160,9 +161,7 @@ python -m pytest -v
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
 - [x] Deploy the latest CrewAI-enabled backend revision to Render (commit `68fbd5d`); deployment is live and Render health checks return HTTP 200.
-- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
-- [ ] Record and upload the demo video to Google Drive.
-- [ ] Add the viewable Google Drive URL above.
+- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n- [ ] Add the viewable Google Drive URL above.
 
 ## Contribution statement
 

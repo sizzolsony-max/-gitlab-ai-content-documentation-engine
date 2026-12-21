@@ -70,4 +70,6 @@ def test_crewai_orchestrator_builds_five_specialist_agents_and_sequential_tasks(
     assert "Final document" in markdown
     assert len(logs) == 5
     assert all(log["framework"] == "CrewAI" for log in logs)
-    assert len(FakeCrew.last_agents) == 5\n    assert len(FakeCrew.last_tasks) == 5\n    assert FakeCrew.last_tasks[-1].kwargs["context"] == FakeCrew.last_tasks[:-1]
+    assert len(FakeCrew.last_agents) == 5
+    assert len(FakeCrew.last_tasks) == 5
+    assert FakeCrew.last_tasks[-1].kwargs["context"] == FakeCrew.last_tasks[:-1]

@@ -23,6 +23,7 @@ from backend.schemas import (
 )
 from ai.crew import GitLabMultiAgentEngine
 from data.knowledge_seed import GITLAB_KNOWLEDGE_BASE, DEMO_SCENARIOS
+from backend.gitlab_publisher import GitLabPublishingError, create_documentation_merge_request
 
 load_dotenv()
 
@@ -388,6 +389,44 @@ def export_approved_content(payload: ExportRequest):
         }
     finally:
         db.close()
+
+@app.post("/api/publish/gitlab-mr")
+def publish_gitlab_merge_request(payload: ExportRequest):
+    """Create a branch, commit the approved document, and open a GitLab merge request."""
+    db = SessionLocal()
+    try:
+        job = db.query(ContentJobModel).filter(ContentJobModel.id == payload.job_id).first()
+        if not job or not job.current_draft_json:
+            raise HTTPException(status_code=404, detail="Content job or draft not found")
+        if job.status != JobStatus.APPROVED.value:
+            raise HTTPException(
+                status_code=403,
+                detail="Governance Gate Blocked Publishing: a human-approved draft is required before creating a GitLab merge request."
+            )
+        draft = json.loads(job.current_draft_json)
+        try:
+            result = create_documentation_merge_request(
+                title=job.title,
+                markdown=_normalize_markdown_export(draft.get("markdown_body", "")),
+                target_path=draft.get("publishing_metadata", {}).get("target_repo_path", ""),
+                job_id=job.id,
+            )
+        except GitLabPublishingError as exc:
+            status_code = 503 if "not configured" in str(exc).lower() else 502
+            raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+
+        _append_audit(
+            job,
+            payload.exported_by,
+            "GITLAB_MERGE_REQUEST_CREATED",
+            f"Created GitLab merge request {result.get('merge_request_iid')} at {result.get('merge_request_url')}.",
+        )
+        db.commit()
+        db.refresh(job)
+        return {**result, "job": _serialize_job(job)}
+    finally:
+        db.close()
+
 
 @app.get("/api/metrics")
 def get_operations_metrics():

@@ -58,7 +58,8 @@ def test_live_llm_runs_when_curated_facts_exist_even_if_review_gaps_remain(monke
     assert len(calls) == 1
     assert result["publishing_metadata"]["execution_mode"] == "crewai_sequential_multi_agent"
     assert len(result["stage_logs"]) == 5
-    assert "Verify the numeric claim against the current target version." in result["technical_risk_flags"]\n    assert any("Human technical verification" in flag for flag in result["technical_risk_flags"])
+    assert "Verify the numeric claim against the current target version." in result["technical_risk_flags"]
+    assert any("Human technical verification" in flag for flag in result["technical_risk_flags"])
     assert result["quality_metrics"]["hallucination_guard_status"] == "NEEDS_HUMAN_VERIFICATION"
 
 

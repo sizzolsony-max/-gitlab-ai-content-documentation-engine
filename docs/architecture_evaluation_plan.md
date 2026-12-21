@@ -47,7 +47,7 @@ flowchart TD
 | Inspect job | `GET /api/content-jobs/{job_id}` | Current state, context, draft, versions, review history, and audit events |
 | Refine draft | `POST /api/drafts/{job_id}/refine` | Updated draft and refreshed heuristic metrics |
 | Review | `POST /api/drafts/{job_id}/review` | Approval, rejection, or change request recorded |
-| Export | `POST /api/publish/export` | Export payload only after approval |
+| Export | `POST /api/publish/export` | Markdown/CMS export payload only after approval |\n| GitLab publish | `POST /api/publish/gitlab-mr` | Create branch, commit the approved file, and open a merge request when backend credentials are configured |
 
 The live workflow instantiates five specialist CrewAI `Agent` objects, five dependent `Task` objects, and a `Crew` configured with `Process.sequential`. Each task receives prior task context and the same bounded evidence pack. The orchestration is local to the API process, not a distributed job service. Live LLM calls are opt-in and require a backend provider credential plus at least one curated verified fact. Evidence gaps remain visible review flags and prevent the hallucination guard from passing. Provider calls use a bounded timeout/retry and fall back to deterministic grounded synthesis on failure. The fallback path is explicitly labelled and is not counted as a CrewAI run.
 
@@ -82,7 +82,7 @@ The combined score is a review-prioritization heuristic. It is not a factuality 
 | Curated evidence exists but context contains unresolved review gaps | Live drafting may proceed, but the gap remains visible and the guard requires human verification | Automated regression test added |
 | Creator attempts self-approval | API rejects the approval attempt for the creator role | Implemented; identity is not authenticated by the prototype |
 | Export is attempted before approval | API blocks export | Implemented; verify in the live demo |
-| Approved draft is exported | Markdown/export payload is prepared | Implemented; no GitLab merge request is created |
+| Approved draft is exported | Markdown/export payload is prepared | Implemented; automated API test covers approval-gated export in the core workflow |\n| Approved draft is sent to GitLab | New documentation branch, commit, and merge request are created | GitLab publisher unit tests mock project, branch, commit, and MR API responses; live credentials still required for a real external MR |
 
 ### Automated checks
 
@@ -101,7 +101,7 @@ The submission branch adds evaluator regression tests for source-anchor matching
 - The review API accepts reviewer name and role from the request. Without an authentication provider and server-verified role mapping, this is a workflow demonstration—not production-grade RBAC.
 - The application audit history is mutable application data, not an immutable compliance log.
 - SQLite is the default persistence layer; a persistent managed database and migration strategy are future work.
-- Export prepares a payload. It does not create a GitLab branch, merge request, or publish content to GitLab.
+- Optional GitLab publishing requires a least-privilege `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` in backend environment variables. It creates a branch, commits the document, and opens a merge request; it never merges automatically. Without credentials, the feature returns a configuration error and Markdown export remains available.
 - Semantic claim verification, source freshness automation, latency/cost benchmarking, and a reviewed gold evaluation dataset remain future work.
 
 ## 7. Final demonstration acceptance checklist

@@ -35,3 +35,12 @@ def test_evaluator_deducts_unresolved_risks():
     assert flagged["risk_penalty_points"] == 5.0
     assert flagged["overall_quality_score"] < clean["overall_quality_score"]
     assert flagged["hallucination_guard_status"] == "NEEDS_HUMAN_VERIFICATION"
+
+
+def test_evaluator_flags_unknown_source_ids():
+    context = _context()
+    markdown = """# Release note\n\n## Behavior\nEach cache entry supports up to five fallback keys. [SRC-DOC-103] [SRC-FAKE-999]\n\n## Example\n1. Configure a cache key.\n"""
+    result = evaluate_draft_quality(markdown, "", context, [])
+    assert result["unknown_citations"] == ["SRC-FAKE-999"]
+    assert result["unknown_citation_penalty_points"] == 10.0
+    assert result["hallucination_guard_status"] == "NEEDS_HUMAN_VERIFICATION"

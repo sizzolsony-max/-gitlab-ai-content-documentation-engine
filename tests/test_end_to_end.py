@@ -202,6 +202,11 @@ def test_release_note_demo_uses_curated_official_sources_and_safe_facts():
     assert "Runner 17.8" not in markdown
     assert "GITLAB_DOC_ENGINE_VERIFIED" not in markdown
     assert "pending_human_approval" in markdown
+    assert "GitLab introduced the feature in GitLab 16.0" in markdown
+    assert "checks the entries in `fallback_keys` in the order listed" in markdown
+    assert "up to five fallback keys" in markdown
+    assert "stage: build" in markdown
+    assert "Lexical relevance" not in markdown
 
 
 def test_retrieval_excludes_style_guides_from_technical_evidence():

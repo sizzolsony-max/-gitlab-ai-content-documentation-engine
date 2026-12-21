@@ -447,11 +447,11 @@ export default function GitLabContentEnginePage() {
         {activeTab === "workflow" && (
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
             {!activeJob?.current_draft ? (
-              <p className="text-sm text-slate-400">Run a content job in Tab 1 to inspect the 5-agent execution trace.</p>
+              <p className="text-sm text-slate-400">Run a content job in Tab 1 to inspect the 5-stage execution trace.</p>
             ) : (
               <>
                 <div>
-                  <h2 className="text-lg font-semibold text-white">5-Agent Sequential Workflow Execution Trace</h2>
+                  <h2 className="text-lg font-semibold text-white">5-Stage Sequential Workflow Execution Trace</h2>
                   <p className="text-xs text-slate-400">Prompt Version: {activeJob.current_draft.publishing_metadata?.prompt_version} • Mode: {activeJob.current_draft.publishing_metadata?.execution_mode}</p>
                 </div>
                 <div className="space-y-3">
@@ -460,7 +460,7 @@ export default function GitLabContentEnginePage() {
                       <div className="flex items-center gap-3">
                         <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs flex items-center justify-center font-bold">{idx + 1}</span>
                         <div>
-                          <div className="text-sm font-semibold text-white capitalize">{log.agent.replace("_", " ")} Agent</div>
+                          <div className="text-sm font-semibold text-white capitalize">{log.agent.replace("_", " ")} Stage</div>
                           <div className="text-xs text-slate-400">{log.summary}</div>
                         </div>
                       </div>
@@ -527,8 +527,8 @@ export default function GitLabContentEnginePage() {
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
                   <div>
                     <h3 className="text-xs font-semibold uppercase text-slate-400 mb-2">Technical Risk &amp; Grounding Flags</h3>
-                    {(activeJob.current_draft.technical_risk_flags || []).length === 0 ? (
-                      <div className="p-2.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-xs text-emerald-300">Hallucination Guard Passed — All claims grounded.</div>
+                    {activeJob.current_draft.quality_metrics?.hallucination_guard_status === "PASSED" && (activeJob.current_draft.technical_risk_flags || []).length === 0 ? (
+                      <div className="p-2.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-xs text-emerald-300">Hallucination guard passed. Curated claims have matching source anchors and no unresolved risk flags.</div>
                     ) : (
                       <ul className="space-y-2 text-xs text-amber-200">
                         {activeJob.current_draft.technical_risk_flags.map((flag: string, i: number) => (
@@ -539,6 +539,7 @@ export default function GitLabContentEnginePage() {
                   </div>
                   <div className="border-t border-slate-800 pt-4 space-y-3">
                     <h3 className="text-xs font-semibold uppercase text-slate-400">Human Approval Gate</h3>
+                    <p className="text-[10px] leading-relaxed text-amber-300">Prototype only: reviewer name and role are submitted by the browser and are not authenticated server-side.</p>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="text" value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
                       <select value={reviewerRole} onChange={(e) => setReviewerRole(e.target.value)} className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white">

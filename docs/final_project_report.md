@@ -221,7 +221,7 @@ The short demonstration should show the real deployed application:
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
-- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 

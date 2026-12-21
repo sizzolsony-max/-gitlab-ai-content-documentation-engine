@@ -90,13 +90,13 @@ def test_crewai_output_frontmatter_is_rebuilt_with_pending_human_approval(monkey
     ]
     monkeypatch.setattr(
         "ai.crew.run_documentation_crew",
-        lambda **kwargs: ("---\\ntitle: Wrong title\\nreview_status: approved\\n---\\n# Draft", logs),
+        lambda **kwargs: ("---\ntitle: Wrong title\nreview_status: approved\n---\n# Draft", logs),
     )
 
     result = engine.run_full_workflow(_job(), _context())
     markdown = result["markdown_body"]
 
-    assert markdown.startswith("---\\n")
+    assert markdown.startswith("---\n")
     assert 'title: "Per-cache fallback keys"' in markdown
     assert 'review_status: "pending_human_approval"' in markdown
     assert "review_status: approved" not in markdown

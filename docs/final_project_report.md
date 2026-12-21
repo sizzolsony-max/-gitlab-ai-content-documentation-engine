@@ -153,7 +153,11 @@ SQLite is used by default for application persistence. The application audit his
 - API docs: https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
 
-## 9. Testing and reliability
+## 9. Architecture and evaluation evidence
+
+A separate [architecture and evaluation plan](architecture_evaluation_plan.md) documents the system flow, trust boundaries, API mapping, evaluator definitions, regression/acceptance matrix, security limits, and final demo checklist. It distinguishes automated regression coverage from manual checks and future work so that planned capabilities are not presented as completed evidence.
+
+## 10. Testing and reliability
 
 The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The latest merged change also passed the four checks reported on PR #5.
 
@@ -161,7 +165,7 @@ The test strategy covers core job/workflow behavior, evaluator behavior, source-
 
 Before final hand-in, the deployed workflow should be exercised in the browser from job creation through review and export. The demonstration recording should show the actual live behavior.
 
-## 10. Security, governance, and limitations
+## 11. Security, governance, and limitations
 
 The prototype includes several safeguards: backend-held configuration, opt-in external fetching, source-host restrictions, explicit unverified-source labels, an approval gate before export, and a basic application audit history.
 

@@ -93,7 +93,7 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 
 ## Deployment configuration and browser security
 
-The frontend API endpoint is configurable at build time with `NEXT_PUBLIC_API_BASE_URL`; if it is not set, the deployed Render API URL above is used. The backend browser-origin allowlist is configured with `FRONTEND_ORIGINS` as a comma-separated list (for example, the production Vercel origin and `http://localhost:3000`). GitLab publishing uses backend-only `GITLAB_TOKEN`, `GITLAB_PROJECT_ID`, and optional `GITLAB_API_URL` / `GITLAB_TARGET_BRANCH` variables. The API does not enable credentialed wildcard CORS. Add a Vercel preview origin explicitly when testing a preview against the shared backend; do not broaden the allowlist to `*`.
+The frontend API endpoint is configurable at build time with `NEXT_PUBLIC_API_BASE_URL`; if it is not set, the deployed Render API URL above is used. The backend browser-origin allowlist is configured with `FRONTEND_ORIGINS` as a comma-separated list (for example, the production Vercel origin and `http://localhost:3000`). GitLab publishing uses backend-only `GITLAB_TOKEN`, `GITLAB_PROJECT_ID`, and optional `GITLAB_API_URL` / `GITLAB_TARGET_BRANCH` variables. Use a project access token with the `api` scope and the minimum project role that can create branches and merge requests; store it only in Render's backend environment. The API does not enable credentialed wildcard CORS. Add a Vercel preview origin explicitly when testing a preview against the shared backend; do not broaden the allowlist to `*`.
 
 ## Run locally
 

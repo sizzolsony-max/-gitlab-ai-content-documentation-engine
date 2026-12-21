@@ -2,7 +2,7 @@
 
 ## 1. System architecture
 
-The prototype uses a Next.js client, a FastAPI service, a SQLAlchemy persistence layer, a curated local knowledge corpus, and a sequential five-stage workflow. Optional model and source-fetch paths are disabled by default.
+The prototype uses a Next.js client, a FastAPI service, a SQLAlchemy persistence layer, a curated local knowledge corpus, and a five-agent CrewAI orchestration layer. CrewAI live execution is opt-in and requires a backend model credential; a deterministic evidence-constrained fallback remains available when live execution is disabled or unavailable.
 
 ```mermaid
 flowchart TD
@@ -13,7 +13,7 @@ flowchart TD
     CTX --> RET[Hybrid retriever]
     RET --> KB[Curated GitLab knowledge seed]
     CTX --> EVID[Evidence and gap labels]
-    EVID --> WF[Five-stage workflow]
+    EVID --> WF[CrewAI sequential Crew]
     WF --> CR[Context Reader]
     CR --> DW[Documentation Writer]
     DW --> TR[Technical Reviewer]
@@ -49,7 +49,7 @@ flowchart TD
 | Review | `POST /api/drafts/{job_id}/review` | Approval, rejection, or change request recorded |
 | Export | `POST /api/publish/export` | Export payload only after approval |
 
-The five workflow stages are sequential Python methods. They are not separate CrewAI agents or a distributed orchestration service. Live LLM calls are optional and disabled by default. When enabled with a provider credential and at least one curated verified fact, live drafting can proceed even when non-fatal evidence gaps exist; those gaps remain visible review flags and prevent the hallucination guard from passing. Provider calls use a bounded timeout/retry and fall back to deterministic grounded synthesis on failure.
+The live workflow instantiates five specialist CrewAI `Agent` objects, five dependent `Task` objects, and a `Crew` configured with `Process.sequential`. Each task receives prior task context and the same bounded evidence pack. The orchestration is local to the API process, not a distributed job service. Live LLM calls are opt-in and require a backend provider credential plus at least one curated verified fact. Evidence gaps remain visible review flags and prevent the hallucination guard from passing. Provider calls use a bounded timeout/retry and fall back to deterministic grounded synthesis on failure. The fallback path is explicitly labelled and is not counted as a CrewAI run.
 
 ## 4. Evaluation signals
 
@@ -91,7 +91,7 @@ The GitHub Actions workflow runs:
 1. Backend pytest suite.
 2. Frontend Next.js production build.
 
-The pull request adds evaluator regression tests for source-anchor matching, missing source anchors, risk deductions, unknown citation IDs, retrieval relevance, embedding fallback, live-LLM eligibility with review gaps, and provider-failure fallback. A passing build or test suite verifies only the paths covered by those checks; it does not prove semantic factual accuracy or every deployed end-to-end journey.
+The submission branch adds evaluator regression tests for source-anchor matching, missing source anchors, risk deductions, unknown citation IDs, retrieval relevance, embedding fallback, live-LLM eligibility with review gaps, provider-failure fallback, and construction of five CrewAI agents/tasks in a sequential crew. A passing build or test suite verifies only the paths covered by those checks; it does not prove semantic factual accuracy or every deployed end-to-end journey.
 
 ## 6. Security, reliability, and operational limits
 

@@ -84,7 +84,7 @@ def run_documentation_crew(
         f"MANDATORY STYLE AND SAFETY RULES:\n{style_constraints}\n"
     )
 
-        evidence_context = json.dumps(context_pack, ensure_ascii=False, indent=2)
+    evidence_context = json.dumps(context_pack, ensure_ascii=False, indent=2)
     context_reader_prompt = prompts["context_reader"]["task_template"].format(
         title=job["title"],
         content_type=job["content_type"],

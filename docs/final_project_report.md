@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The current implementation uses sequential Python workflow stages, hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The live AI path uses five specialist CrewAI agents and tasks orchestrated by a sequential Crew, supported by hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. A deterministic grounded fallback remains available when live model execution is disabled or unavailable. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -55,7 +55,7 @@ The interface displays the five sequential stages and their execution trace:
 - Tone Optimizer
 - Publishing Coordinator
 
-The stages produce intermediate workflow information and a final draft. The current implementation runs these stages sequentially as Python methods; it is not implemented with the CrewAI framework.
+The stages produce intermediate workflow information and a final draft. When live model execution is enabled, these are five real CrewAI agents—each with a role, goal, backstory, assigned task, and prior-task context—executed through `Crew(process=Process.sequential)`. The fallback mode uses deterministic Python synthesis and is labelled separately.
 
 ### 3.4 Draft and review workspace
 
@@ -92,7 +92,7 @@ The current export prepares content for downstream use. It does not create a liv
 
 ### 5.2 LLM configuration
 
-The repository includes an optional LiteLLM-compatible path for live model drafting. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a supported provider credential) on the backend. Live drafting can run when curated facts exist even if review warnings remain; warnings are preserved and require human verification. Provider calls are bounded by a timeout and retry, and failures fall back to deterministic grounded synthesis. The default demonstration path remains deterministic and reproducible.
+The repository includes an opt-in CrewAI multi-agent path backed by a LiteLLM-compatible model. It is disabled by default. To use it, an operator must explicitly enable `ENABLE_LIVE_LLM_DRAFTING=true` and configure `GEMINI_API_KEY` (or a supported provider credential) on the backend. The crew creates five specialist agents and five dependent tasks and executes them in a sequential Crew. Live drafting can run when curated facts exist even if review warnings remain; warnings are preserved and require human verification. Provider calls are bounded by a timeout and retry, and failures fall back to deterministic grounded synthesis. The default demonstration path remains deterministic and reproducible.
 
 ### 5.3 Quality evaluation
 
@@ -138,7 +138,7 @@ SQLite is used by default for application persistence. The application audit his
 |---|---|
 | Frontend | Next.js 14, React, TypeScript, Tailwind CSS |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy |
-| Model integration | Optional LiteLLM-compatible integration |
+| AI orchestration | CrewAI agents, tasks, and sequential Crew |\n| Model integration | Optional LiteLLM-compatible Gemini integration |
 | Retrieval | Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback |
 | Persistence | SQLite by default |
 | Automated tests | pytest and FastAPI TestClient |
@@ -175,7 +175,7 @@ The following limitations must be understood:
 - The approval gate demonstrates workflow logic but is not a substitute for production authorization.
 - The audit history is not immutable or tamper-proof.
 - The curated corpus is small and in-process; hybrid embedding retrieval is optional and is not a persisted, production-scale vector database.
-- The workflow stages are sequential Python methods, not CrewAI agents/orchestration.
+- CrewAI execution requires a valid backend model credential and `ENABLE_LIVE_LLM_DRAFTING=true`; the deterministic fallback is not a live multi-agent LLM run.
 - Live source fetching is optional and fetched content remains unverified until a human checks it.
 - The LLM path is optional and disabled by default.
 - SQLite is the default database; managed production database operations and migration strategy are future work.
@@ -219,7 +219,7 @@ The short demonstration should show the real deployed application:
 - [x] README and API documentation are included.
 - [x] Backend and frontend CI checks are configured.
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
-- [x] Source-grounding boundaries and prototype limitations are documented.
+- [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
 - [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
 - [ ] Record the demonstration video.
@@ -229,4 +229,4 @@ The short demonstration should show the real deployed application:
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 
-The current deliverable is a deployed, test-backed prototype with explicit boundaries. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.
+The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A live CrewAI run still depends on configuring a model credential in the deployed backend. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.

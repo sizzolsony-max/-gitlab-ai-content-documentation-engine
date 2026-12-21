@@ -72,6 +72,8 @@ The combined score is a review-prioritization heuristic. It is not a factuality 
 | Curated claim appears without source anchor | Citation and grounding coverage fail; human verification required | Automated evaluator regression test added |
 | Unresolved risk is present | Score is reduced and guard requires human verification | Automated evaluator regression test added |
 | Draft cites a source ID absent from retrieved evidence | Unknown citation is reported, penalized, and guard requires human verification | Automated evaluator regression test added |
+| Release-note query includes the seeded caching documentation | Relevant technical sources are retrieved; style guides are excluded | Automated retrieval regression test added |
+| Optional embedding provider raises an error | Retrieval falls back to lexical ranking without failing the request | Automated retrieval fallback regression test added |
 | No curated evidence is retrieved | Technical assertions are withheld and evidence gaps are shown | Implemented in context builder; include in manual demo |
 | User supplies unsupported numeric/version claims | Claims remain unverified and a verification gap is recorded | Implemented by context gap rules; manual scenario required |
 | Optional embedding provider fails | Retriever falls back to lexical ranking | Implemented; provider-failure test should be run with a mocked provider |

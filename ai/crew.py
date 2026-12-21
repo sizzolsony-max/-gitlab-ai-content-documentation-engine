@@ -137,6 +137,7 @@ class GitLabMultiAgentEngine:
         reviewer_guidance: str
     ) -> Dict[str, Any]:
         """Rerun a stage with deterministic checks and preserve human-review requirements."""
+        rerun_started = time.perf_counter()
         markdown = current_draft.get("markdown_body", "")
         risk_flags = list(current_draft.get("technical_risk_flags", []))
         reviewer_notes = list(current_draft.get("reviewer_questions", []))
@@ -165,23 +166,23 @@ class GitLabMultiAgentEngine:
             risk_flags = list(dict.fromkeys(findings))
             reviewer_notes = [f"Technical review: {item}" for item in findings]
             if findings:
-                block = "\\n## Technical Reviewer Findings\\n" + "\\n".join(
+                block = "\n## Technical Reviewer Findings\n" + "\n".join(
                     f"- **[HUMAN VERIFICATION REQUIRED]** {item}" for item in findings
-                ) + "\\n"
+                ) + "\n"
                 if "## Technical Reviewer Findings" in markdown:
                     markdown = re.sub(
-                        r"(?ms)^## Technical Reviewer Findings\\n.*?(?=^## |\\Z)",
-                        block.lstrip("\\n"),
+                        r"(?ms)^## Technical Reviewer Findings\n.*?(?=^## |\\Z)",
+                        block.lstrip("\n"),
                         markdown
                     )
                 else:
-                    markdown = markdown.rstrip() + "\\n\\n" + block.lstrip("\\n")
+                    markdown = markdown.rstrip() + "\n\n" + block.lstrip("\n")
             quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, risk_flags)
         elif stage == "tone_optimization":
             markdown = markdown.replace("pull request", "merge request").replace("Pull Request", "Merge Request")
             markdown = markdown.replace("will allow users to", "allows you to").replace("users can", "you can")
             if reviewer_guidance.strip():
-                markdown += f"\\n\\n> **Editorial Note:** {reviewer_guidance.strip()}\\n"
+                markdown += f"\n\n> **Editorial Note:** {reviewer_guidance.strip()}\n"
             quality = evaluate_draft_quality(markdown, job.get("raw_inputs", ""), context_pack, risk_flags)
         elif stage == "publish_prep":
             # Publishing preparation must never mark a draft approved.
@@ -207,7 +208,7 @@ class GitLabMultiAgentEngine:
                 "agent": stage,
                 "status": "completed_rerun",
                 "prompt_version": PROMPT_VERSION,
-                "duration_ms": 0,
+                "duration_ms": int((time.perf_counter() - rerun_started) * 1000),
                 "summary": (
                     f"Selective rerun completed with {len(risk_flags)} review finding(s); "
                     "human source verification remains required."

@@ -63,7 +63,7 @@ app = FastAPI(
 
 # Restrict browser origins instead of combining wildcard CORS with credentials.
 # Set FRONTEND_ORIGINS to a comma-separated allowlist in the deployment environment.
-_default_origins = "https://gitlab-ai-content-documentation-eng-henna.vercel.app,http://localhost:3000"
+_default_origins = "https://gitlab-ai-content-documentation-eng-henna.vercel.app,https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app,http://localhost:3000"
 _allowed_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv("FRONTEND_ORIGINS", _default_origins).split(",")

@@ -17,6 +17,8 @@ class FakeTask:
 class FakeCrew:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
+        FakeCrew.last_agents = kwargs["agents"]
+        FakeCrew.last_tasks = kwargs["tasks"]
 
     def kickoff(self):
         outputs = [

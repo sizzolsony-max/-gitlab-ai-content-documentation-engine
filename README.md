@@ -4,8 +4,8 @@ A deployed prototype for turning engineering inputs into structured, source-refe
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app
-- **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
+- **Frontend:** https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
+- **Backend API:** https://gitlab-ai-content-engine-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)

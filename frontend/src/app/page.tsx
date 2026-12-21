@@ -530,11 +530,16 @@ export default function GitLabContentEnginePage() {
                     {activeJob.current_draft.quality_metrics?.hallucination_guard_status === "PASSED" && (activeJob.current_draft.technical_risk_flags || []).length === 0 ? (
                       <div className="p-2.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-xs text-emerald-300">Hallucination guard passed. Curated claims have matching source anchors and no unresolved risk flags.</div>
                     ) : (
-                      <ul className="space-y-2 text-xs text-amber-200">
-                        {activeJob.current_draft.technical_risk_flags.map((flag: string, i: number) => (
-                          <li key={i} className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40">{flag}</li>
+                      <div className="space-y-2">
+                        {(activeJob.current_draft.technical_risk_flags || []).length === 0 && (
+                          <p className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40 text-xs text-amber-200">
+                            Human verification required: the evaluator could not confirm every curated claim against a matching source anchor.
+                          </p>
+                        )}
+                        {(activeJob.current_draft.technical_risk_flags || []).map((flag: string, i: number) => (
+                          <p key={i} className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40 text-xs text-amber-200">{flag}</p>
                         ))}
-                      </ul>
+                      </div>
                     )}
                   </div>
                   <div className="border-t border-slate-800 pt-4 space-y-3">

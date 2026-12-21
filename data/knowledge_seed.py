@@ -11,7 +11,7 @@ GITLAB_KNOWLEDGE_BASE = [
             "Fallback keys are searched in order until a cache is found. If no cache is found, the job runs without using a cache.",
             "The current GitLab CI/CD caching documentation lists Free, Premium, and Ultimate tiers and GitLab.com, GitLab Self-Managed, and GitLab Dedicated offerings."
         ],
-        "code_example":"test-job:\n  stage: test\n  cache:\n    - key: cache-$CI_COMMIT_REF_SLUG\n      fallback_keys:\n        - cache-$CI_DEFAULT_BRANCH\n        - cache-default\n      paths:\n        - vendor/ruby\n  script:\n    - bundle config set --local path 'vendor/ruby'\n    - bundle install\n    - echo Run tests..."
+        "code_example":"test-job:\n  stage: build\n  cache:\n    - key: cache-$CI_COMMIT_REF_SLUG\n      fallback_keys:\n        - cache-$CI_DEFAULT_BRANCH\n        - cache-default\n      paths:\n        - vendor/ruby\n  script:\n    - bundle config set --local path 'vendor/ruby'\n    - bundle install\n    - echo Run tests..."
     },
     {
         "id":"SRC-REL-160","category":"release_reference","title":"GitLab 16.0 release notes: per-cache fallback cache keys",

@@ -47,7 +47,24 @@ Semantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_A
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
 
-### Live GitLab project context\n\nAdd a project URL (for example, `https://gitlab.com/group/project`) in the Content Intake form. The backend fetches project metadata, up to eight recent commits, and up to eight recently updated merge requests through the GitLab REST API. Only HTTPS URLs on the configured GitLab host are accepted. Public projects need no token. For private projects, set `GITLAB_TOKEN` as a secret environment variable on the backend with read access to the project. Never put the token in frontend code.\n\nCommit messages and merge-request titles are contributor-written metadata; the workflow labels them as review context, not independently verified technical facts. Inspect actual diffs and approved specifications before publishing.\n\nOptional backend variables:\n\n```env\nGITLAB_URL=https://gitlab.com\nGITLAB_TOKEN=\n```\n\n### Optional live source fetching
+### Live GitLab project context
+
+Add a project URL (for example, `https://gitlab.com/group/project`) in Content Intake. During context building, the backend fetches project metadata, up to eight recent commits, and up to eight recently updated merge requests through the GitLab REST API.
+
+- Only HTTPS URLs on the configured GitLab host are accepted.
+- Public projects work without credentials.
+- Private projects require a read-scoped `GITLAB_TOKEN` configured as a backend secret. Never place this token in frontend code.
+- Commit messages and merge-request titles are contributor-written metadata. They are review context, not verified technical facts.
+- The integration is read-only. It does not create branches, merge requests, or commits.
+
+Optional backend variables:
+
+```env
+GITLAB_URL=https://gitlab.com
+GITLAB_TOKEN=
+```
+
+### Optional live source fetching
 
 The repository includes an opt-in fetcher controlled by `ENABLE_LIVE_SOURCE_FETCH` (default: `false`). When enabled, it restricts requests to HTTPS pages on approved GitLab documentation/project hosts, applies timeout and response-size limits, does not follow redirects, and records a content hash and fetch time.
 

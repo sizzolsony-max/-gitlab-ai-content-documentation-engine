@@ -21,7 +21,7 @@ load_dotenv()
 class GitLabMultiAgentEngine:
     def __init__(self):
         self.retriever = GitLabKnowledgeRetriever()
-        self.model_name = os.getenv("MODEL_NAME", "gemini/gemini-2.5-flash")
+        self.model_name = os.getenv("MODEL_NAME", "gemini/gemini-3.5-flash-lite")
         self.api_key = os.getenv("GEMINI_API_KEY")
 
     def build_context_pack(self, job: Dict[str, Any]) -> Dict[str, Any]:

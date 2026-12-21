@@ -171,7 +171,7 @@ class GitLabMultiAgentEngine:
                 ) + "\n"
                 if "## Technical Reviewer Findings" in markdown:
                     markdown = re.sub(
-                        r"(?ms)^## Technical Reviewer Findings\n.*?(?=^## |\\Z)",
+                        r"(?ms)^## Technical Reviewer Findings\n.*?(?=^## |\Z)",
                         block.lstrip("\n"),
                         markdown
                     )

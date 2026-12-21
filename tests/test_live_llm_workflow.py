@@ -43,14 +43,20 @@ def test_live_llm_runs_when_curated_facts_exist_even_if_review_gaps_remain(monke
     engine = GitLabMultiAgentEngine()
     engine.api_key = "test-provider-key"
     calls = []
-    monkeypatch.setattr(engine, "_call_llm", lambda role, goal, prompt: calls.append(role) or _draft())
+    def fake_crew(**kwargs):
+        calls.append(kwargs)
+        return _draft(), [
+            {"agent": name, "framework": "CrewAI", "status": "completed", "duration_ms": 1, "summary": "mocked"}
+            for name in ["context_reader", "documentation_writer", "technical_reviewer", "tone_optimizer", "publishing_coordinator"]
+        ]
+    monkeypatch.setattr("ai.crew.run_documentation_crew", fake_crew)
 
     result = engine.run_full_workflow(
         _job(), _context(["Verify the numeric claim against the current target version."])
     )
 
-    assert len(calls) == 5
-    assert result["publishing_metadata"]["execution_mode"] == "live_llm_five_stage"
+    assert len(calls) == 1
+    assert result["publishing_metadata"]["execution_mode"] == "crewai_sequential_multi_agent"
     assert len(result["stage_logs"]) == 5
     assert result["technical_risk_flags"] == ["Verify the numeric claim against the current target version."]
     assert result["quality_metrics"]["hallucination_guard_status"] == "NEEDS_HUMAN_VERIFICATION"
@@ -64,7 +70,7 @@ def test_live_llm_provider_failure_falls_back_to_grounded_workflow(monkeypatch):
     def fail_provider(*_args, **_kwargs):
         raise TimeoutError("simulated provider timeout")
 
-    monkeypatch.setattr(engine, "_call_llm", fail_provider)
+    monkeypatch.setattr("ai.crew.run_documentation_crew", fail_provider)
     result = engine.run_full_workflow(_job(), _context())
 
     assert result["publishing_metadata"]["execution_mode"] == "grounded_pipeline"

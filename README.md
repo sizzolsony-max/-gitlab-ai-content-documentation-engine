@@ -6,7 +6,7 @@ A deployed AI documentation workflow that uses five specialist CrewAI agents to 
 
 - **Frontend:** https://gitlab-ai-content-documenta-git-1af88e-sizzolsony-maxs-projects.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
-- **Interactive API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs
+- **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
@@ -107,7 +107,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Live LLM drafting and live source fetching are both opt-in. Configure the relevant environment variables and backend credentials only when you want to test those paths.
+Live LLM drafting and live source fetching are opt-in. The current preview has `ENABLE_LIVE_LLM_DRAFTING=true`, but does not yet have `GEMINI_API_KEY`; therefore deployed end-to-end runs currently use the deterministic grounded fallback. Add `GEMINI_API_KEY` to the Render backend environment and redeploy to exercise the live CrewAI/Gemini path. For actual GitLab merge-request publishing, add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to the same backend service. Never put these secrets in the frontend or repository.
 
 ### Frontend
 

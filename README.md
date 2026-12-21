@@ -88,6 +88,11 @@ Full interactive schemas are available at the backend [API docs](https://gitlab-
 - **CI:** GitHub Actions for backend tests and frontend production build
 - **Hosting:** Vercel frontend and Render backend
 
+
+## Deployment configuration and browser security
+
+The frontend API endpoint is configurable at build time with `NEXT_PUBLIC_API_BASE_URL`; if it is not set, the deployed Render API URL above is used. The backend browser-origin allowlist is configured with `FRONTEND_ORIGINS` as a comma-separated list (for example, the production Vercel origin and `http://localhost:3000`). The API does not enable credentialed wildcard CORS. Add a Vercel preview origin explicitly when testing a preview against the shared backend; do not broaden the allowlist to `*`.
+
 ## Run locally
 
 ### Backend

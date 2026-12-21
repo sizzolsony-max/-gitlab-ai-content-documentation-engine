@@ -388,7 +388,7 @@ class GitLabMultiAgentEngine:
                '- The GitLab 16.0 release note describes the initial offering as GitLab Self-Managed. [SRC-REL-160]\n'
                '- Current caching documentation lists Free, Premium, and Ultimate tiers and GitLab.com, GitLab Self-Managed, and GitLab Dedicated. Confirm the availability for the specific version and offering you operate. [SRC-DOC-103]\n\n'
                if is_fallback_demo else '')
-            + f'## Source-backed Technical Details\n' + "\n".join(fact_lines) + "\n\n"
+            + (f'## Source-backed Technical Details\n' + "\n".join(fact_lines) + "\n\n" if not is_fallback_demo else '')
             + f'## Example Configuration\n{implementation_section}\n\n'
             + ('The example below is adapted from the official documentation. The job stage and cache paths are illustrative; adjust them to match your pipeline. [SRC-DOC-103]\n\n' if is_fallback_demo and example else '')
             + f'## Review Before Publishing\n'

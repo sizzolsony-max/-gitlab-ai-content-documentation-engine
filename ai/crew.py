@@ -251,12 +251,12 @@ class GitLabMultiAgentEngine:
             "review_status": "pending_human_approval",
             "prompt_version": PROMPT_VERSION,
         }
-        frontmatter_match = re.match(r"(?s)^\\s*---\\s*\\n(.*?)\\n---\\s*(.*)$", final_md.strip())
+        frontmatter_match = re.match(r"(?s)^\s*---\s*\n(.*?)\n---\s*(.*)$", final_md.strip())
         if frontmatter_match:
             existing_lines = [
                 line for line in frontmatter_match.group(1).splitlines()
                 if not re.match(
-                    r"^\\s*(title|stage|content_type|audience|owner|review_status|prompt_version)\\s*:",
+                    r"^\s*(title|stage|content_type|audience|owner|review_status|prompt_version)\s*:",
                     line,
                 )
             ]
@@ -265,7 +265,7 @@ class GitLabMultiAgentEngine:
             existing_lines = []
             body = final_md.strip()
         trusted_lines = [f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in metadata.items()]
-        final_md = "---\\n" + "\\n".join(existing_lines + trusted_lines) + "\\n---\\n\\n" + body + "\\n"
+        final_md = "---\n" + "\n".join(existing_lines + trusted_lines) + "\n---\n\n" + body + "\n"
         gaps = list(context_pack.get("identified_gaps", []))
         gaps.append("Human technical verification of every linked official source remains mandatory before approval.")
         quality = evaluate_draft_quality(

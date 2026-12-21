@@ -159,7 +159,7 @@ A separate [architecture and evaluation plan](architecture_evaluation_plan.md) d
 
 ## 10. Testing and reliability
 
-The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The latest merged change also passed the four checks reported on PR #5.
+The repository includes automated tests covering the backend workflow, quality evaluator, and source-fetching guardrails. GitHub Actions runs backend tests and the frontend production build. The earlier merged baseline on PR #5 passed four reported checks. This submission branch adds regression coverage for evidence matching, missing source anchors, unresolved risks, unknown citation IDs, and the CORS allowlist; the current branch's fresh CI result is tracked on PR #11.
 
 The test strategy covers core job/workflow behavior, evaluator behavior, source-fetching allowlist and disabled-by-default behavior, and invalid source-fetch inputs. A successful CI run demonstrates that the configured automated checks passed; it does not by itself prove every deployed user journey or every possible model output is correct.
 

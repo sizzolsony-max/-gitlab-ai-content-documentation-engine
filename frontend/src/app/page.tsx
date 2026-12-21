@@ -141,11 +141,11 @@ export default function GitLabContentEnginePage() {
       });
       if (!ctxRes.ok) throw new Error("Failed to build context pack.");
 
-      setStatusBanner("Step 3/3: Running 5-Agent Pipeline...");
+      setStatusBanner("Step 3/3: Running five-stage workflow...");
       const wfRes = await fetch(`${API_BASE}/api/agent-workflow/run`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job_id: createdJob.id })
       });
-      if (!wfRes.ok) throw new Error("Multi-agent workflow failed.");
+      if (!wfRes.ok) throw new Error("Workflow run failed.");
       const completedJob = await wfRes.json();
       if (completedJob?.current_draft?.markdown_body) {
         completedJob.current_draft.markdown_body = normalizeMarkdownExport(completedJob.current_draft.markdown_body);
@@ -237,7 +237,7 @@ export default function GitLabContentEnginePage() {
           <div className="w-9 h-9 rounded-lg bg-orange-600 flex items-center justify-center font-bold text-white shadow">GL</div>
           <div>
             <h1 className="text-base font-bold text-white">GitLab: AI Content &amp; Documentation Engine</h1>
-            <p className="text-xs text-slate-400">Governed Multi-Agent Pipeline • Source-Grounded • Human-in-the-Loop</p>
+            <p className="text-xs text-slate-400">Five-Stage Workflow • Source-Grounded • Human Review</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -264,7 +264,7 @@ export default function GitLabContentEnginePage() {
         {[
           { id: "intake", label: "1. Content Intake", icon: FileText },
           { id: "context", label: "2. Context Builder (RAG)", icon: Layers },
-          { id: "workflow", label: "3. Agent Workflow Console", icon: Cpu },
+          { id: "workflow", label: "3. Workflow Console", icon: Cpu },
           { id: "editor", label: "4. Review-Ready Draft Editor", icon: ShieldCheck },
           { id: "library", label: "5. Style & Knowledge Library", icon: BookOpen },
           { id: "dashboard", label: "6. Publishing Ops Dashboard", icon: BarChart3 }
@@ -350,7 +350,7 @@ export default function GitLabContentEnginePage() {
                   <textarea rows={6} required value={form.raw_inputs} onChange={(e) => setForm({ ...form, raw_inputs: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200" />
                 </div>
                 <button type="submit" disabled={loading} className="w-full py-2.5 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 font-semibold text-sm text-white flex items-center justify-center gap-2">
-                  {loading ? <><RefreshCw className="w-4 h-4 animate-spin" />Running Multi-Agent Pipeline...</> : <><Cpu className="w-4 h-4" />Build Context Pack &amp; Run 5-Agent Workflow</>}
+                  {loading ? <><RefreshCw className="w-4 h-4 animate-spin" />Running Five-Stage Workflow...</> : <><Cpu className="w-4 h-4" />Build Context Pack &amp; Run 5-Stage Workflow</>}
                 </button>
               </form>
             </div>

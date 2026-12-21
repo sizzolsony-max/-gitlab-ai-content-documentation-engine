@@ -182,7 +182,7 @@ The following limitations must be understood:
 - Export prepares a payload; there is no live GitLab merge-request creation or CMS publishing integration.
 - The prototype has not been validated for handling confidential unreleased product data in a production environment.
 
-## 11. Future roadmap
+## 12. Future roadmap
 
 A production-oriented next phase should prioritize:
 
@@ -195,7 +195,7 @@ A production-oriented next phase should prioritize:
 7. More comprehensive security, privacy, and adversarial testing.
 8. Evaluation against a reviewed dataset with measured factuality, reviewer rework, latency, and approval-cycle metrics.
 
-## 12. Demonstration plan
+## 13. Demonstration plan
 
 The short demonstration should show the real deployed application:
 
@@ -211,7 +211,7 @@ The short demonstration should show the real deployed application:
 
 **Demo video link:** Pending recording and upload. After uploading to Google Drive, set general access to “Anyone with the link” and permission to “Viewer”, then add the share URL here.
 
-## 13. Submission checklist
+## 14. Submission checklist
 
 - [x] Source repository is available.
 - [x] Frontend is deployed on Vercel.
@@ -225,7 +225,7 @@ The short demonstration should show the real deployed application:
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 
-## 14. Conclusion
+## 15. Conclusion
 
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 

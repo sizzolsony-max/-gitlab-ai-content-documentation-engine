@@ -78,6 +78,7 @@ export default function GitLabContentEnginePage() {
   const [reviewComment, setReviewComment] = useState("");
   const [refineGuidance, setRefineGuidance] = useState("");
   const [exportOutput, setExportOutput] = useState<any | null>(null);
+  const [gitlabProjectUrl, setGitlabProjectUrl] = useState("");
 
   const selectJob = (job: any) => {
     setActiveJob(job);
@@ -130,7 +131,11 @@ export default function GitLabContentEnginePage() {
     setStatusBanner("Step 1/3: Creating content job...");
     try {
       const createRes = await fetch(`${API_BASE}/api/content-jobs`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form)
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          source_links: [...(form.source_links || []), ...(gitlabProjectUrl.trim() ? [gitlabProjectUrl.trim()] : [])]
+        })
       });
       if (!createRes.ok) throw new Error("Failed to create content job.");
       const createdJob = await createRes.json();
@@ -346,6 +351,17 @@ export default function GitLabContentEnginePage() {
                   </div>
                 </div>
                 <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">GitLab Project URL (optional)</label>
+                  <input
+                    type="url"
+                    value={gitlabProjectUrl}
+                    onChange={(e) => setGitlabProjectUrl(e.target.value)}
+                    placeholder="https://gitlab.com/group/project"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">Fetches recent commits and merge requests during context building. Public projects work without a token; private projects need GITLAB_TOKEN configured on the backend.</p>
+                </div>
+                <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Raw Technical Inputs</label>
                   <textarea rows={6} required value={form.raw_inputs} onChange={(e) => setForm({ ...form, raw_inputs: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200" />
                 </div>
@@ -423,6 +439,34 @@ export default function GitLabContentEnginePage() {
                     </ul>
                   )}
                 </div>
+                {(activeJob.context_pack.gitlab_project_contexts || []).length > 0 && (
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4 space-y-3">
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase text-slate-300">Live GitLab Repository Activity</h3>
+                      <p className="text-[11px] text-amber-300 mt-1">Fetched from the GitLab API. Commit messages and MR titles are contributor-written context, not verified technical facts.</p>
+                    </div>
+                    {activeJob.context_pack.gitlab_project_contexts.map((repoContext: any) => (
+                      <div key={repoContext.project.id} className="space-y-2">
+                        <a className="text-xs font-semibold text-sky-400 underline" href={repoContext.project.web_url} target="_blank" rel="noreferrer">{repoContext.project.path_with_namespace}</a>
+                        <p className="text-[11px] text-slate-400">Default branch: {repoContext.project.default_branch || "Not specified"} · {repoContext.commits.length} commits · {repoContext.merge_requests.length} merge requests</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <p className="text-[10px] uppercase text-slate-500 mb-1">Recent commits</p>
+                            {repoContext.commits.map((commit: any) => (
+                              <a key={commit.short_id} className="block text-[11px] text-slate-300 hover:text-sky-400 truncate" href={commit.web_url} target="_blank" rel="noreferrer">{commit.short_id} · {commit.title}</a>
+                            ))}
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase text-slate-500 mb-1">Recent merge requests</p>
+                            {repoContext.merge_requests.map((mr: any) => (
+                              <a key={mr.iid} className="block text-[11px] text-slate-300 hover:text-sky-400 truncate" href={mr.web_url} target="_blank" rel="noreferrer">!{mr.iid} · {mr.title} ({mr.state})</a>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div>
                   <h3 className="text-xs font-semibold uppercase text-slate-400 mb-3">Retrieved technical references (lexical ranking only)</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

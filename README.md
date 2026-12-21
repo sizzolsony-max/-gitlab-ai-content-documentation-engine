@@ -16,7 +16,7 @@ Engineering teams receive technical context in different forms, including releas
 
 This project demonstrates a governed workflow for preparing technical content. A user creates a content job, reviews a context package assembled from the supplied input and a curated knowledge set, runs the five-stage workflow, inspects the draft and quality signals, records a human review decision, and prepares an approved draft for export.
 
-The application is a prototype, not a production GitLab integration. Its capabilities and limitations are documented explicitly in the final project report.
+The application includes read-only GitLab project integration: add a GitLab project URL during intake to fetch recent commits and merge requests into the context package and draft. Public projects work without credentials; private projects require a backend-only `GITLAB_TOKEN`. Repository activity is labelled as contributor-written context and is not promoted to verified technical facts. The application does not create or merge GitLab merge requests.
 
 ## Product areas
 
@@ -46,6 +46,23 @@ The retriever supports **hybrid lexical + embedding search** over the curated lo
 Semantic mode is opt-in: set `ENABLE_SEMANTIC_RETRIEVAL=true`, provide `GEMINI_API_KEY`, and configure `EMBEDDING_MODEL` (default `gemini/text-embedding-004`). If the embedding provider is unavailable, retrieval safely falls back to lexical matching. Embedding relevance is a ranking signal only—not proof that a source supports a claim. The corpus is still a small curated set, not a live vector database.
 
 The release-note demo uses official GitLab caching documentation and GitLab 16.0 release-note references for per-cache fallback keys. User-provided intake statements are not automatically promoted to verified technical facts.
+
+### Live GitLab project context
+
+Add a project URL (for example, `https://gitlab.com/group/project`) in Content Intake. During context building, the backend fetches project metadata, up to eight recent commits, and up to eight recently updated merge requests through the GitLab REST API.
+
+- Only HTTPS URLs on the configured GitLab host are accepted.
+- Public projects work without credentials.
+- Private projects require a read-scoped `GITLAB_TOKEN` configured as a backend secret. Never place this token in frontend code.
+- Commit messages and merge-request titles are contributor-written metadata. They are review context, not verified technical facts.
+- The integration is read-only. It does not create branches, merge requests, or commits.
+
+Optional backend variables:
+
+```env
+GITLAB_URL=https://gitlab.com
+GITLAB_TOKEN=
+```
 
 ### Optional live source fetching
 
@@ -129,7 +146,7 @@ python -m pytest -v
 - Add claim-level semantic verification and source freshness checks.
 - Add durable asynchronous orchestration, retries, and recovery.
 - Move to managed database infrastructure with migrations, backups, and retention controls.
-- Add GitLab API integration for controlled branch and merge-request creation; current export prepares a payload only.
+- Add write-enabled GitLab integration for creating a branch and merge request after explicit human approval; current integration is read-only.
 - Expand security, privacy, and adversarial testing.
 - Measure reviewer rework, factuality, latency, and approval-cycle time on a reviewed evaluation set.
 

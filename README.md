@@ -8,6 +8,7 @@ A deployed AI documentation workflow that uses five specialist CrewAI agents to 
 - **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
+- **Assignment coverage matrix:** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
@@ -160,7 +161,7 @@ python -m pytest -v
 - [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
-- [x] Deploy the latest CrewAI-enabled backend revision to Render (commit `68fbd5d`); deployment is live and Render health checks return HTTP 200.
+- [ ] Confirm that Render has deployed the latest submission branch commit; the last deployment observed during the audit was behind the branch head.
 - [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify actual branch/commit/merge-request creation.\n
 ## Contribution statement
 

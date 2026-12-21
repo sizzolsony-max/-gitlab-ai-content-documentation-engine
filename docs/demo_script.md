@@ -41,12 +41,12 @@ State the intended users: technical writers, product/documentation owners, and e
 2. Record a reviewer decision with a short review note.
 3. Show the status change and audit entry.
 4. Prepare the approved Markdown export.
-5. Explain that this prepares an export payload; it does not create a GitLab merge request.
+5. Explain that Markdown export prepares a file. If GitLab credentials are configured, use the GitLab MR action to create a branch, commit, and merge request; the application never merges it automatically. If credentials are not configured, show the explicit configuration-required response and use Markdown export.
 
 ## 5:30–6:30 — Edge case and close
 1. If time permits, create a second brief containing an unsupported version/tier/numeric claim or a fake citation ID.
 2. Show that the evidence gap or unknown citation is surfaced and the guard requires human verification.
-3. Close with the limitations: no server-side authenticated RBAC, no live GitLab MR creation, small curated knowledge corpus, and heuristic rather than semantic factuality evaluation.
+3. Close with the limitations: no server-side authenticated RBAC, GitLab publishing requires a backend project token and project ID, a small curated knowledge corpus, and heuristic rather than semantic factuality evaluation.
 
 ## Final narration
 “The prototype demonstrates a complete documentation preparation and review flow with traceable sources, explicit uncertainty, regression tests, and a human approval gate. It is designed to accelerate review preparation, not replace engineering verification or final approval.”

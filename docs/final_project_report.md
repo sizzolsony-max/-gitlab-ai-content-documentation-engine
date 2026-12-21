@@ -2,9 +2,9 @@
 ## Final Project Report
 
 **Project type:** Deployed prototype  
-**Frontend:** https://gitlab-ai-content-documenta-git-1af88e-sizzolsony-maxs-projects.vercel.app  
+**Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app  
 **Backend:** https://gitlab-ai-content-engine-crewai-preview.onrender.com  
-**API documentation:** https://gitlab-ai-content-engine-preview.onrender.com/docs  
+**API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs  
 **Source repository:** https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine  
 **Demo video:** Pending upload — add the viewable Google Drive URL before final submission.
 
@@ -18,7 +18,7 @@ The **AI Content & Documentation Engine** is a web-based prototype that demonstr
 
 The system is designed to accelerate the first-draft and review-preparation stages. It does not replace engineering verification, editorial judgment, or final human approval. Source references and quality indicators help reviewers understand what the draft is based on and where further verification is needed.
 
-This submission is a working prototype rather than a complete enterprise GitLab integration. The live AI path uses five specialist CrewAI agents and tasks orchestrated by a sequential Crew, supported by hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. A deterministic grounded fallback remains available when live model execution is disabled or unavailable. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
+This submission is a working prototype rather than a complete enterprise GitLab integration. The codebase implements five specialist CrewAI agents and tasks orchestrated by a sequential Crew, supported by hybrid lexical/embedding retrieval over a small seeded knowledge base (semantic mode is opt-in), optional guarded fetching of official GitLab pages, and a human review gate. A deterministic grounded fallback remains available when live model execution is disabled or unavailable. The Render environment now contains a Gemini key, but live CrewAI execution must still be confirmed from a fresh run's execution-mode metadata. This is an individual project completed independently by the project owner; no team contribution is being claimed. The known boundaries are documented so that prototype capabilities are not confused with future architecture goals.
 
 ## 2. Problem statement and business value
 
@@ -150,7 +150,7 @@ SQLite is used by default for application persistence. The application audit his
 
 - Frontend: https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app
 - Backend: https://gitlab-ai-content-engine-preview.onrender.com
-- API docs: https://gitlab-ai-content-engine-preview.onrender.com/docs
+- API docs: https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
 
 ## 9. Architecture and evaluation evidence
@@ -221,7 +221,7 @@ The short demonstration should show the real deployed application:
 - [x] Core content-job, context, workflow, review, and export APIs are implemented.
 - [x] Source-grounding boundaries and prototype limitations are documented.\n- [x] Five-agent CrewAI orchestration and its deterministic fallback are implemented and documented.
 - [x] Latest backend deployment to Render completed successfully.
-- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Add `GEMINI_API_KEY` to Render and verify a live CrewAI/Gemini run (the current preview uses the deterministic fallback).\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
+- [x] Browser-based end-to-end test against the public Vercel preview: sample scenario loaded, workflow run, six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.\n- [ ] Verify a live CrewAI/Gemini run on Render; configured credentials alone do not prove a successful model run.\n- [ ] Add `GITLAB_TOKEN` and `GITLAB_PROJECT_ID` to Render and verify branch/commit/merge-request creation.\n- [ ] Record the demo and upload it to Google Drive with anyone-with-link Viewer access.
 - [ ] Record the demonstration video.
 - [ ] Upload the video to Google Drive, enable anyone-with-link viewing, and add the URL to the README and this report.
 

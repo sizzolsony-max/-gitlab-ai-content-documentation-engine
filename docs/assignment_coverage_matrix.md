@@ -38,7 +38,7 @@ This matrix maps the project deliverables to the implementation and evidence in 
 | GitHub Actions run `50877629124` for commit `8c443685c729d641bbfd1d4951d871766ba21a05` | Passed: backend tests and frontend build |
 | Pull request #12 | Open, mergeable, not merged |
 | Render service branch | `submission/crewai-multi-agent` |
-| Render latest deployment observed during audit | Live commit `816a34c1d4961ff156f9dbe33548e5fa90969089`, older than the submission head |
+| Render latest deployment observed during audit | Live commit `a6784af99e94d9eda034cbcc85788538dde1dc83` on `submission/crewai-multi-agent`; it matches the PR #13 base, not the unmerged improvement branch |
 | Live CrewAI/Gemini execution | Not verified; a previous provider attempt returned HTTP 503 and used fallback |
 | Actual GitLab branch/commit/merge-request transaction | Not verified; publisher tests mock GitLab API responses |
 | Demo video | Pending user recording and Google Drive sharing |
@@ -61,3 +61,36 @@ This matrix maps the project deliverables to the implementation and evidence in 
 - Backend health: https://gitlab-ai-content-engine-crewai-preview.onrender.com/api/health
 - API documentation: https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - CI run: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine/actions/runs/50877629124
+
+
+## Exact Applied GenAI evaluation-rubric checklist (100 points)
+
+This section follows the nine categories and point allocations in the supplied assignment brief. A checkbox is marked complete only when the repository or a live verification provides evidence; implemented code alone is not treated as proof of a successful deployed run.
+
+| Rubric category | Points | Evidence in this project | Submission status / remaining proof |
+|---|---:|---|---|
+| Product Understanding & Business Framing | 10 | README and final report describe the engineering-documentation problem, documentation owners/reviewers, target workflow, and business value. | [x] Product framing documented. [ ] Make target user, success criteria, and measurable impact explicit in the opening README section. |
+| System Architecture & Workflow Design | 15 | Architecture diagram covers Next.js, FastAPI, SQLAlchemy, retrieval, five CrewAI specialists, evaluator, human review, and export. Trade-offs and trust boundaries are documented. | [x] Architecture documented. [ ] Ensure deployed frontend and backend revisions are the intended submission revisions. |
+| AI Workflow Implementation | 20 | Five sequential CrewAI agents/tasks, specialist prompts, evidence-bounded drafting, deterministic fallback, review gate, and workflow trace. | [x] Workflow implementation and fallback documented. [ ] Verify a fresh deployed run reports `crewai_sequential_multi_agent`; a fallback run does not prove live CrewAI execution. |
+| Data Handling, Retrieval & Tool Use | 15 | Structured intake, curated GitLab knowledge corpus, hybrid lexical/optional embedding retrieval, evidence-gap labels, optional official-source fetcher, and GitLab publisher. | [x] Retrieval/data/tool code and tests documented. [ ] Show retrieved evidence in the demo. [ ] Verify a real GitLab branch/commit/MR only if the live integration is claimed. |
+| Backend/API & Engineering Quality | 10 | FastAPI routes, Pydantic schemas, SQLAlchemy persistence, environment-based configuration, CORS allowlist, pytest, and frontend build workflow. | [x] Core API and automated test/build setup implemented. [ ] Obtain passing CI for the current PR head and verify the new evaluation route after merge/deploy. |
+| Product Demo Functionality | 10 | Deployed Next.js frontend and Render API; documented end-to-end scenario and demo script. | [ ] Verify the exact submission frontend preview is READY and successfully calls the deployed backend. [ ] Record one complete realistic workflow from intake through approved export. |
+| Evaluation, Reliability & Safety | 10 | Heuristic quality metrics, source-anchor/citation checks, risk flags, unknown-citation handling, fallback behavior, human approval, and regression tests. | [x] Basic evaluation and guardrails implemented. [ ] Re-score the manually edited saved draft using the safe evaluation endpoint after PR #13 is merged/deployed. [ ] Explain that the score is heuristic, not semantic fact verification. |
+| Documentation & Deployment Readiness | 5 | README, architecture/evaluation plan, final report, coverage matrix, API docs, and demo script. | [x] Documentation set exists. [ ] Correct the README frontend URL to the verified submission deployment. [ ] Add screenshots and the final Google Drive video link. |
+| Team Contribution & Presentation Quality | 5 | Repository history and the planned walkthrough provide presentation evidence. | [ ] Add a truthful contribution statement (individual or team, naming actual responsibilities). [ ] Include clear product walkthrough and deployed links in the video. |
+
+### Final submission gates
+
+- [ ] GitHub repository opens and the submission branch is clearly identified.
+- [ ] Vercel frontend preview for the final submitted commit is READY.
+- [ ] The frontend can complete requests against the live Render backend without CORS/network errors.
+- [ ] Render health endpoint and Swagger docs load.
+- [ ] A new realistic job completes intake, context retrieval, workflow, draft inspection, review, and Markdown export.
+- [ ] The run mode is recorded accurately: live CrewAI only if metadata confirms it; otherwise disclose deterministic fallback.
+- [ ] Export is blocked before approval and succeeds after approval.
+- [ ] The current manually edited draft can be evaluated without changing its Markdown or workflow status (after PR #13 is merged/deployed).
+- [ ] README includes the correct live link, screenshots, environment setup, API details, evaluation, limitations, and contribution statement.
+- [ ] Demo video is uploaded to Google Drive with “Anyone with the link” set to Viewer.
+- [ ] Final submission contains the repository, live demo, and video URLs.
+
+**Important:** This checklist is an evidence map, not a predicted mark. Do not claim all 100 points or mark a live integration as verified until the corresponding proof exists.

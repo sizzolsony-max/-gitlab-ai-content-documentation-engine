@@ -22,6 +22,7 @@ from backend.schemas import (
     UserRole
 )
 from ai.crew import GitLabMultiAgentEngine
+from ai.evaluator import evaluate_draft_quality
 from data.knowledge_seed import GITLAB_KNOWLEDGE_BASE, DEMO_SCENARIOS
 from backend.gitlab_publisher import GitLabPublishingError, create_documentation_merge_request
 
@@ -433,6 +434,53 @@ def publish_gitlab_merge_request(payload: ExportRequest):
         db.commit()
         db.refresh(job)
         return {**result, "job": _serialize_job(job)}
+    finally:
+        db.close()
+
+
+@app.post("/api/drafts/{job_id}/evaluate")
+def evaluate_existing_draft(job_id: str):
+    """Re-score the persisted draft without changing its content or workflow status."""
+    db = SessionLocal()
+    try:
+        job = db.query(ContentJobModel).filter(ContentJobModel.id == job_id).first()
+        if not job or not job.current_draft_json:
+            raise HTTPException(status_code=404, detail="Draft not found for this job")
+        if not job.context_pack_json:
+            raise HTTPException(status_code=409, detail="Context pack is required before evaluating a draft")
+
+        draft = json.loads(job.current_draft_json)
+        context_pack = json.loads(job.context_pack_json)
+        markdown = _normalize_markdown_export(draft.get("markdown_body", ""))
+        risk_flags = draft.get("technical_risk_flags") or []
+        metrics = evaluate_draft_quality(
+            markdown,
+            job.raw_inputs or "",
+            context_pack,
+            risk_flags,
+        )
+
+        # Persist only the fresh metrics and evaluation timestamp. Do not replace
+        # the approved Markdown, version history, reviews, or job status.
+        draft["quality_metrics"] = metrics
+        draft["quality_evaluated_at"] = datetime.utcnow().isoformat() + "Z"
+        job.current_draft_json = json.dumps(draft)
+        _append_audit(
+            job,
+            "quality_evaluator",
+            "DRAFT_QUALITY_EVALUATED",
+            f"Re-evaluated existing draft {draft.get('version', 'unknown')} without changing workflow status.",
+        )
+        db.commit()
+        db.refresh(job)
+        return {
+            "job_id": job.id,
+            "status": job.status,
+            "draft_version": draft.get("version"),
+            "quality_metrics": metrics,
+            "content_unchanged": True,
+            "workflow_status_unchanged": True,
+        }
     finally:
         db.close()
 

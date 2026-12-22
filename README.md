@@ -74,7 +74,7 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | POST | `/api/agent-workflow/run` | Run the five-stage pipeline |
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
-| POST | `/api/drafts/{job_id}/evaluate` | Re-evaluate the saved draft without changing its Markdown or workflow status |
+| POST | `/api/drafts/{job_id}/evaluate` | Re-evaluate the saved draft without changing its Markdown or workflow status (available after PR #13 is merged and deployed) |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
 | POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
 | POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
@@ -160,7 +160,7 @@ python -m pytest -v
 - [x] Public Vercel preview deployment is available; production deployment has not been changed.
 - [x] Backend service is configured on Render.
 - [x] README, final project report, architecture/evaluation plan, timed demo script, API documentation, and project-specific rubric matrix are included.
-- [x] Automated backend/frontend CI checks are configured; PR #13 CI run 51020713995 passed for its recorded head commit.
+- [x] Automated backend/frontend CI checks are configured; earlier PR #13 CI run 51020713995 passed, and the latest documentation-aligned commit is undergoing CI run 51024773804.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
 - [ ] Confirm that Render has deployed the final merged submission branch commit.
 - [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.

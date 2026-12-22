@@ -4,11 +4,11 @@ A deployed AI documentation workflow that uses five specialist CrewAI agents to 
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
+- **Frontend:** https://gitlab-ai-content-documenta-git-c538c6-sizzolsony-maxs-projects.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
-- **Assignment coverage matrix:** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
+- **Assignment coverage matrix (exact 100-point rubric):** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
@@ -74,6 +74,7 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | POST | `/api/agent-workflow/run` | Run the five-stage pipeline |
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
+| POST | `/api/drafts/{job_id}/evaluate` | Re-evaluate the saved draft without changing its Markdown or workflow status (available after the evaluation PR is merged and deployed) |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
 | POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
 | POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |

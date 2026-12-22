@@ -408,7 +408,10 @@ def publish_gitlab_merge_request(payload: ExportRequest):
         job = db.query(ContentJobModel).filter(ContentJobModel.id == payload.job_id).first()
         if not job or not job.current_draft_json:
             raise HTTPException(status_code=404, detail="Content job or draft not found")
-        if job.status != JobStatus.APPROVED.value:
+        # A successful Markdown export advances the job to PUBLISHED. That
+        # state still represents a human-approved draft, so it must remain
+        # eligible for the optional GitLab MR publisher.
+        if job.status not in [JobStatus.APPROVED.value, JobStatus.PUBLISHED.value]:
             raise HTTPException(
                 status_code=403,
                 detail="Governance Gate Blocked Publishing: a human-approved draft is required before creating a GitLab merge request."

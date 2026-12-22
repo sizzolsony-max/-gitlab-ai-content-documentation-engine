@@ -219,3 +219,38 @@ def test_retrieval_excludes_style_guides_from_technical_evidence():
     assert all(item["category"] != "style_guide" for item in results)
     assert any(item["source_id"] == "SRC-DOC-103" for item in results)
     assert any(item["source_id"] == "SRC-REL-160" for item in results)
+
+def test_safe_evaluation_preserves_draft_and_workflow_status():
+    create = client.post("/api/content-jobs", json={
+        "title": "Safe Evaluation Endpoint Test",
+        "content_type": "technical_docs",
+        "audience": "Developers",
+        "product_area": "Verify:Pipeline Execution",
+        "target_channel": "GitLab Docs",
+        "owner": "docs@gitlab.com",
+        "raw_inputs": "Document the cache fallback behavior for a CI job.",
+        "source_links": ["https://docs.gitlab.com/ci/caching/"],
+    })
+    assert create.status_code == 200
+    job_id = create.json()["id"]
+    assert client.post("/api/context-pack", json={"job_id": job_id}).status_code == 200
+    workflow = client.post("/api/agent-workflow/run", json={"job_id": job_id})
+    assert workflow.status_code == 200
+
+    before = workflow.json()
+    before_markdown = before["current_draft"]["markdown_body"]
+    before_status = before["status"]
+
+    evaluated = client.post(f"/api/drafts/{job_id}/evaluate")
+    assert evaluated.status_code == 200
+    result = evaluated.json()
+    assert result["content_unchanged"] is True
+    assert result["workflow_status_unchanged"] is True
+    assert result["status"] == before_status
+    assert result["quality_metrics"]["word_count"] > 0
+
+    after = client.get(f"/api/content-jobs/{job_id}").json()
+    assert after["status"] == before_status
+    assert after["current_draft"]["markdown_body"] == before_markdown
+    assert after["current_draft"]["quality_evaluated_at"]
+

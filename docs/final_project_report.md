@@ -2,7 +2,7 @@
 ## Final Project Report
 
 **Project type:** Deployed prototype  
-**Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app  
+**Frontend:** https://gitlab-ai-content-documenta-git-c538c6-sizzolsony-maxs-projects.vercel.app  
 **Backend:** https://gitlab-ai-content-engine-crewai-preview.onrender.com  
 **API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs  
 **Source repository:** https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine  
@@ -150,7 +150,7 @@ SQLite is used by default for application persistence. The application audit his
 
 ### Live links
 
-- Frontend: https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
+- Frontend: https://gitlab-ai-content-documenta-git-c538c6-sizzolsony-maxs-projects.vercel.app
 - Backend: https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - API docs: https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - Repository: https://github.com/sizzolsony-max/-gitlab-ai-content-documentation-engine
@@ -236,3 +236,33 @@ The short demonstration should show the real deployed application:
 The AI Content & Documentation Engine demonstrates how a technical content request can move through context preparation, structured drafting, quality checks, human review, and export preparation in one visible workflow. Its central design principle is that AI should accelerate documentation work without hiding evidence gaps or removing human accountability.
 
 The current deliverable is a test-backed prototype with five-agent CrewAI orchestration, an evidence-constrained fallback, and explicit boundaries. A Gemini credential is configured in the deployed backend, but a recent provider request returned HTTP 503 and successful live CrewAI execution remains unverified. GitLab backend credentials are configured, but a real merge-request transaction remains unverified. The last Render deployment observed during the audit used an older commit than the current submission branch; confirm the latest deployment before presenting the preview as running the exact submitted revision. It provides a foundation for a more complete internal content platform, while authentication, persisted large-scale vector indexing, semantic claim verification, durable orchestration, and live GitLab publishing remain future enhancements rather than claimed capabilities.
+
+
+## 10. Alignment to the supplied GitLab product brief and scoring rubric
+
+The product brief describes a governed content-production platform for release notes, technical documentation, developer blogs, API references, and onboarding guides. The prototype's primary validated journey is release-note preparation for GitLab 16.0 per-cache fallback keys. The intake schema exposes five content types, but the other content types have not each been separately validated against a reviewed gold dataset.
+
+The six named product surfaces are represented in the frontend: Content Intake, Context Builder, Agent Workflow Console, Review-Ready Draft Editor, Style & Knowledge Library, and Publishing Operations Dashboard. The current scope is intentionally a prototype:
+- Intake accepts structured metadata, pasted technical text, and source links; generic document/PDF upload and OCR are not implemented.
+- The knowledge library is seeded; it does not yet provide a full administrative lifecycle for adding, approving, refreshing, and retiring knowledge assets.
+- The editor supports Markdown editing, draft versions, review decisions, and selected-stage refinement; inline section comments and visual side-by-side version comparison are not established.
+- The operations endpoint reports basic counts, rework rate, average quality, and audit history; approval-cycle time and complete latency/cost analytics are not yet available.
+- The workflow is synchronous in the API process rather than a durable queue-backed job system.
+- Reviewer roles are request-supplied rather than authenticated and authorized by a server-side identity provider.
+
+### Exact rubric categories
+
+| Category | Points | Evidence / current boundary |
+|---|---:|---|
+| Product Understanding & Business Framing | 10 | Business problem, target users, product goal, journeys, and success criteria are documented. No production productivity uplift is claimed. |
+| Product Experience | 12 | Six product surfaces are implemented; file upload, inline comments, version diff, and knowledge admin CRUD remain gaps. |
+| Backend and API Implementation | 12 | FastAPI job, context, workflow, review, refinement, export, GitLab MR, and metrics endpoints; authentication and durable async processing remain gaps. |
+| Multi-Agent AI Workflow | 16 | Five specialist CrewAI agents/tasks and sequential orchestration are implemented; a fresh live deployed CrewAI run still needs proof. |
+| Prompt Engineering and Structured Outputs | 10 | Reusable role prompts, style/evidence rules, schemas, and prompt version label exist; a prompt registry and content-type-specific evaluation set are not implemented. |
+| Data, Retrieval, and Knowledge Quality | 10 | Curated source corpus, lexical/optional embedding retrieval, source IDs, and evidence gaps exist; persistent vector DB, ingestion/OCR, and freshness automation remain gaps. |
+| Reliability, Safety, and Review Governance | 10 | Validation, fallback, heuristic source checks, review gate, export block, audit events, and tests exist; semantic factual verification, authenticated RBAC, and immutable audit are not implemented. |
+| Deployment Readiness | 8 | Vercel and Render are configured; final cross-service E2E, latest backend revision, and live CrewAI execution must be reverified. |
+| Documentation and Repository Quality | 7 | README, report, architecture/evaluation plan, demo script, coverage matrix, tests, and CI exist; final screenshots and video link remain. |
+| Demonstration Quality and Team Collaboration | 5 | Demo script and truthful individual contribution statement exist; the owner must record and share the video. |
+
+The rubric table is an evidence map, not a score prediction. Implementation, automated test success, deployment, and live external integration are separate proof levels. See [docs/assignment_coverage_matrix.md](assignment_coverage_matrix.md) for the detailed pass/fail checklist and final submission gates.

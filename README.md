@@ -4,11 +4,11 @@ A deployed AI documentation workflow that uses five specialist CrewAI agents to 
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
+- **Frontend:** https://gitlab-ai-content-documenta-git-c538c6-sizzolsony-maxs-projects.vercel.app
 - **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
 - **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
-- **Assignment coverage matrix:** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
+- **Assignment coverage matrix (GitLab product brief and exact 100-point rubric):** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
 - **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
 - **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
@@ -74,6 +74,7 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | POST | `/api/agent-workflow/run` | Run the five-stage pipeline |
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
+| POST | `/api/drafts/{job_id}/evaluate` | Re-evaluate the saved draft without changing its Markdown or workflow status (available after PR #13 is merged and deployed) |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
 | POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
 | POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
@@ -158,15 +159,15 @@ python -m pytest -v
 - [x] Source repository is available.
 - [x] Public Vercel preview deployment is available; production deployment has not been changed.
 - [x] Backend service is configured on Render.
-- [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
-- [x] Automated backend/frontend CI checks are configured.
+- [x] README, final project report, architecture/evaluation plan, timed demo script, API documentation, and project-specific rubric matrix are included.
+- [x] Automated backend/frontend CI checks are configured; earlier PR #13 CI run 51020713995 passed, and the latest documentation-aligned commit is undergoing CI run 51024773804.
 - [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
-- [ ] Confirm that Render has deployed the latest submission branch commit; the last deployment observed during the audit was behind the branch head.
+- [ ] Confirm that Render has deployed the final merged submission branch commit.
 - [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
-- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.
+- [ ] Verify a fresh live CrewAI/Gemini run on Render; a configured key alone does not prove a successful model run.
 - [x] Backend GitLab credentials are configured in Render (secret values are not exposed).
 - [ ] Verify an actual branch/commit/merge-request transaction against the GitLab project.
 
 ## Contribution statement
 
-This is an individual project completed by the project owner. The project owner independently handled the project planning, implementation, integration, testing, documentation, deployment coordination, and demonstration preparation. No team contribution is being claimed.
+This is an individual project completed by the project owner. The project owner independently handled project planning, implementation, integration, testing, documentation, deployment coordination, and demonstration preparation. No team contribution is being claimed.

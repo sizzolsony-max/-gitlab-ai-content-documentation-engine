@@ -1,13 +1,16 @@
 # GitLab: AI Content & Documentation Engine
 
-A deployed prototype for turning engineering inputs into structured, source-referenced documentation drafts through a five-stage workflow, transparent quality checks, and a human approval gate.
+A deployed AI documentation workflow that uses five specialist CrewAI agents to turn engineering inputs into structured, source-referenced drafts, with transparent quality checks and a mandatory human approval gate.
 
 ## Live application
 
-- **Frontend:** https://gitlab-ai-content-documentation-eng-henna.vercel.app
-- **Backend API:** https://gitlab-ai-content-engine-api-kbsz.onrender.com
-- **Interactive API documentation:** https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs
+- **Frontend:** https://gitlab-ai-content-documentation-engine-pc41cs1kl.vercel.app
+- **Backend API:** https://gitlab-ai-content-engine-crewai-preview.onrender.com
+- **Interactive API documentation:** https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs
 - **Final project report:** [docs/final_project_report.md](docs/final_project_report.md)
+- **Assignment coverage matrix:** [docs/assignment_coverage_matrix.md](docs/assignment_coverage_matrix.md)
+- **Architecture and evaluation plan:** [docs/architecture_evaluation_plan.md](docs/architecture_evaluation_plan.md)
+- **Timed submission demo script:** [docs/demo_script.md](docs/demo_script.md)
 - **Demo video:** Pending — add the viewable Google Drive link before final submission.
 
 ## Project overview
@@ -16,7 +19,7 @@ Engineering teams receive technical context in different forms, including releas
 
 This project demonstrates a governed workflow for preparing technical content. A user creates a content job, reviews a context package assembled from the supplied input and a curated knowledge set, runs the five-stage workflow, inspects the draft and quality signals, records a human review decision, and prepares an approved draft for export.
 
-The application is a prototype, not a production GitLab integration. Its capabilities and limitations are documented explicitly in the final project report.
+The application includes an optional GitLab publishing integration that creates a documentation branch, commits the approved Markdown file, and opens a merge request when backend GitLab credentials are configured. Without those credentials, Markdown export remains available.
 
 ## Product areas
 
@@ -35,9 +38,9 @@ The application is a prototype, not a production GitLab integration. Its capabil
 4. **Tone Optimizer:** Applies editorial and audience-specific writing guidance.
 5. **Publishing Coordinator:** Adds metadata and prepares the review/export handoff.
 
-**Implementation note:** These stages are sequential Python methods. The project does not currently use the CrewAI framework.
+**Orchestration:** When live LLM drafting is enabled and a backend provider key is configured, the five specialists are instantiated as real CrewAI `Agent` objects and run as a `Crew` with `Process.sequential`. Their outputs are chained through task context. If live model execution is disabled or the provider fails, the application uses a deterministic, evidence-constrained fallback and records that mode explicitly; the fallback is not represented as a CrewAI execution.
 
-Live LLM drafting is optional and disabled by default. To enable it, set `ENABLE_LIVE_LLM_DRAFTING=true` and configure a supported model API key on the backend. The default demonstration path is deterministic and uses curated source-backed facts.
+CrewAI live orchestration is opt-in so deployments without a model credential remain usable. To activate the five-agent CrewAI path, set `ENABLE_LIVE_LLM_DRAFTING=true`, configure `GEMINI_API_KEY` on the backend, and set `MODEL_NAME` to a supported provider model. The default model is `gemini/gemini-3.5-flash-lite` (override with `MODEL_NAME` when needed). The crew runs five specialist agents—Context Reader, Documentation Writer, Technical Reviewer, Tone Optimizer, and Publishing Coordinator—in a sequential process. Evidence gaps remain visible and require human verification. Provider calls have a 45-second timeout and one retry. If a call fails, the system records a fallback event and runs deterministic grounded synthesis. Never place provider or GitLab keys in frontend variables or commit them.
 
 ## Retrieval and source grounding
 
@@ -72,21 +75,27 @@ The API blocks export unless a job has been approved. Reviewer identity and role
 | GET | `/api/content-jobs/{job_id}` | Retrieve a job |
 | POST | `/api/drafts/{job_id}/review` | Record a review decision |
 | POST | `/api/drafts/{job_id}/refine` | Rerun a supported stage |
-| POST | `/api/publish/export` | Prepare an approved draft for export |
+| POST | `/api/publish/export` | Prepare an approved draft for Markdown/CMS export |
+| POST | `/api/publish/gitlab-mr` | Create a GitLab branch, commit the approved document, and open a merge request (requires backend GitLab credentials) |
 | GET | `/api/metrics` | Retrieve operational metrics |
 
-Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-api-kbsz.onrender.com/docs).
+Full interactive schemas are available at the backend [API docs](https://gitlab-ai-content-engine-crewai-preview.onrender.com/docs).
 
 ## Technology stack
 
 - **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
-- **LLM integration:** Optional LiteLLM-compatible model calls
+- **AI orchestration:** CrewAI agents, tasks, and sequential Crew; LiteLLM-compatible Gemini model integration
 - **Retrieval:** Optional hybrid embedding similarity + lexical Jaccard matching over curated local knowledge; lexical fallback
 - **Persistence:** SQLite by default
 - **Tests:** pytest and FastAPI TestClient
 - **CI:** GitHub Actions for backend tests and frontend production build
 - **Hosting:** Vercel frontend and Render backend
+
+
+## Deployment configuration and browser security
+
+The frontend API endpoint is configurable at build time with `NEXT_PUBLIC_API_BASE_URL`; if it is not set, the deployed Render API URL above is used. The backend browser-origin allowlist is configured with `FRONTEND_ORIGINS` as a comma-separated list (for example, the production Vercel origin and `http://localhost:3000`). GitLab publishing uses backend-only `GITLAB_TOKEN`, `GITLAB_PROJECT_ID`, and optional `GITLAB_API_URL` / `GITLAB_TARGET_BRANCH` variables. Use a project access token with the `api` scope and the minimum project role that can create branches and merge requests; store it only in Render's backend environment. The API does not enable credentialed wildcard CORS. Add a Vercel preview origin explicitly when testing a preview against the shared backend; do not broaden the allowlist to `*`.
 
 ## Run locally
 
@@ -100,7 +109,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
 ```
 
-Live LLM drafting and live source fetching are both opt-in. Configure the relevant environment variables and backend credentials only when you want to test those paths.
+Live LLM drafting and live source fetching are opt-in. The Render backend has a Gemini credential configured, but a successful live CrewAI/Gemini execution is not yet verified; a recent provider attempt returned HTTP 503 and the application correctly fell back to grounded synthesis. Verify that a fresh job reports `crewai_sequential_multi_agent` (not `grounded_pipeline`) before claiming live model execution. GitLab backend credentials are configured, but actual branch/commit/merge-request creation remains unverified. Never put these secrets in the frontend or repository.
 
 ### Frontend
 
@@ -129,7 +138,7 @@ python -m pytest -v
 - Add claim-level semantic verification and source freshness checks.
 - Add durable asynchronous orchestration, retries, and recovery.
 - Move to managed database infrastructure with migrations, backups, and retention controls.
-- Add GitLab API integration for controlled branch and merge-request creation; current export prepares a payload only.
+- Configure the optional GitLab publishing integration with a least-privilege project token and project ID; the integration creates a branch and merge request but never merges automatically.
 - Expand security, privacy, and adversarial testing.
 - Measure reviewer rework, factuality, latency, and approval-cycle time on a reviewed evaluation set.
 
@@ -147,14 +156,16 @@ python -m pytest -v
 ## Final submission status
 
 - [x] Source repository is available.
-- [x] Frontend production deployment is available.
+- [x] Public Vercel preview deployment is available; production deployment has not been changed.
 - [x] Backend service is configured on Render.
-- [x] README, final project report, and API documentation are included.
+- [x] README, final project report, architecture/evaluation plan, timed demo script, and API documentation are included.
 - [x] Automated backend/frontend CI checks are configured.
-- [x] Latest backend deployment to Render completed successfully.
-- [ ] Complete a browser-based end-to-end test against the deployed frontend and backend.
-- [ ] Record and upload the demo video to Google Drive.
-- [ ] Add the viewable Google Drive URL above.
+- [x] Regression tests cover live-LLM eligibility, provider-failure fallback, and five-agent CrewAI construction.
+- [ ] Confirm that Render has deployed the latest submission branch commit; the last deployment observed during the audit was behind the branch head.
+- [x] Browser-based end-to-end test against the public preview: sample scenario loaded, job created, workflow run, all six navigation areas opened, export-before-approval blocked, and no browser console or failed-network errors.
+- [ ] Verify a live CrewAI/Gemini run on Render; the presence of a configured key alone does not prove a successful model run.
+- [x] Backend GitLab credentials are configured in Render (secret values are not exposed).
+- [ ] Verify an actual branch/commit/merge-request transaction against the GitLab project.
 
 ## Contribution statement
 

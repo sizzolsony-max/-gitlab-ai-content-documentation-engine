@@ -7,7 +7,7 @@ import {
   Layers, Lock, Unlock, History
 } from "lucide-react";
 
-const API_BASE = "https://gitlab-ai-content-engine-api-kbsz.onrender.com";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || "https://gitlab-ai-content-engine-preview.onrender.com").replace(/\/+$/, "");
 
 function normalizeMarkdownExport(markdown: string): string {
   const namedEntities: Record<string, string> = {
@@ -78,11 +78,13 @@ export default function GitLabContentEnginePage() {
   const [reviewComment, setReviewComment] = useState("");
   const [refineGuidance, setRefineGuidance] = useState("");
   const [exportOutput, setExportOutput] = useState<any | null>(null);
+  const [gitlabMrOutput, setGitlabMrOutput] = useState<any | null>(null);
 
   const selectJob = (job: any) => {
     setActiveJob(job);
     setEditedMarkdown(job?.current_draft?.markdown_body || "");
     setExportOutput(null);
+    setGitlabMrOutput(null);
   };
 
   const fetchInitialData = async () => {
@@ -141,11 +143,11 @@ export default function GitLabContentEnginePage() {
       });
       if (!ctxRes.ok) throw new Error("Failed to build context pack.");
 
-      setStatusBanner("Step 3/3: Running 5-Agent Pipeline...");
+      setStatusBanner("Step 3/3: Running five-stage workflow...");
       const wfRes = await fetch(`${API_BASE}/api/agent-workflow/run`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job_id: createdJob.id })
       });
-      if (!wfRes.ok) throw new Error("Multi-agent workflow failed.");
+      if (!wfRes.ok) throw new Error("Workflow run failed.");
       const completedJob = await wfRes.json();
       if (completedJob?.current_draft?.markdown_body) {
         completedJob.current_draft.markdown_body = normalizeMarkdownExport(completedJob.current_draft.markdown_body);
@@ -216,6 +218,20 @@ export default function GitLabContentEnginePage() {
     if (!activeJob) return;
     setLoading(true); setErrorBanner("");
     try {
+      if (exportFormat === "gitlab_mr") {
+        const mrRes = await fetch(`${API_BASE}/api/publish/gitlab-mr`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: activeJob.id, exported_by: reviewerName })
+        });
+        const mrData = await mrRes.json();
+        if (!mrRes.ok) throw new Error(mrData.detail || "GitLab merge request creation failed.");
+        setGitlabMrOutput(mrData);
+        selectJob(mrData.job);
+        setGitlabMrOutput(mrData);
+        await fetchInitialData();
+        setStatusBanner(`Created GitLab merge request #${mrData.merge_request_iid}.`);
+        return;
+      }
       const res = await fetch(`${API_BASE}/api/publish/export`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ job_id: activeJob.id, export_format: exportFormat, exported_by: reviewerName })
@@ -237,7 +253,7 @@ export default function GitLabContentEnginePage() {
           <div className="w-9 h-9 rounded-lg bg-orange-600 flex items-center justify-center font-bold text-white shadow">GL</div>
           <div>
             <h1 className="text-base font-bold text-white">GitLab: AI Content &amp; Documentation Engine</h1>
-            <p className="text-xs text-slate-400">Governed Multi-Agent Pipeline • Source-Grounded • Human-in-the-Loop</p>
+            <p className="text-xs text-slate-400">Five-Stage Workflow • Source-Grounded • Human Review</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -264,7 +280,7 @@ export default function GitLabContentEnginePage() {
         {[
           { id: "intake", label: "1. Content Intake", icon: FileText },
           { id: "context", label: "2. Context Builder (RAG)", icon: Layers },
-          { id: "workflow", label: "3. Agent Workflow Console", icon: Cpu },
+          { id: "workflow", label: "3. Workflow Console", icon: Cpu },
           { id: "editor", label: "4. Review-Ready Draft Editor", icon: ShieldCheck },
           { id: "library", label: "5. Style & Knowledge Library", icon: BookOpen },
           { id: "dashboard", label: "6. Publishing Ops Dashboard", icon: BarChart3 }
@@ -350,7 +366,7 @@ export default function GitLabContentEnginePage() {
                   <textarea rows={6} required value={form.raw_inputs} onChange={(e) => setForm({ ...form, raw_inputs: e.target.value })} className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-mono text-slate-200" />
                 </div>
                 <button type="submit" disabled={loading} className="w-full py-2.5 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 font-semibold text-sm text-white flex items-center justify-center gap-2">
-                  {loading ? <><RefreshCw className="w-4 h-4 animate-spin" />Running Multi-Agent Pipeline...</> : <><Cpu className="w-4 h-4" />Build Context Pack &amp; Run 5-Agent Workflow</>}
+                  {loading ? <><RefreshCw className="w-4 h-4 animate-spin" />Running Five-Stage Workflow...</> : <><Cpu className="w-4 h-4" />Build Context Pack &amp; Run 5-Stage Workflow</>}
                 </button>
               </form>
             </div>
@@ -447,11 +463,11 @@ export default function GitLabContentEnginePage() {
         {activeTab === "workflow" && (
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
             {!activeJob?.current_draft ? (
-              <p className="text-sm text-slate-400">Run a content job in Tab 1 to inspect the 5-agent execution trace.</p>
+              <p className="text-sm text-slate-400">Run a content job in Tab 1 to inspect the 5-stage execution trace.</p>
             ) : (
               <>
                 <div>
-                  <h2 className="text-lg font-semibold text-white">5-Agent Sequential Workflow Execution Trace</h2>
+                  <h2 className="text-lg font-semibold text-white">5-Stage Sequential Workflow Execution Trace</h2>
                   <p className="text-xs text-slate-400">Prompt Version: {activeJob.current_draft.publishing_metadata?.prompt_version} • Mode: {activeJob.current_draft.publishing_metadata?.execution_mode}</p>
                 </div>
                 <div className="space-y-3">
@@ -460,7 +476,7 @@ export default function GitLabContentEnginePage() {
                       <div className="flex items-center gap-3">
                         <span className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 text-xs flex items-center justify-center font-bold">{idx + 1}</span>
                         <div>
-                          <div className="text-sm font-semibold text-white capitalize">{log.agent.replace("_", " ")} Agent</div>
+                          <div className="text-sm font-semibold text-white capitalize">{log.agent.replace("_", " ")} Stage</div>
                           <div className="text-xs text-slate-400">{log.summary}</div>
                         </div>
                       </div>
@@ -518,6 +534,7 @@ export default function GitLabContentEnginePage() {
                         Supported claims: {activeJob.current_draft.quality_metrics.verified_claims_supported ?? "—"} / {activeJob.current_draft.quality_metrics.verified_claims_total ?? "—"}
                         {" • "}Required sources cited: {activeJob.current_draft.quality_metrics.required_sources_cited ?? "—"} / {activeJob.current_draft.quality_metrics.required_sources_total ?? "—"}
                         {" • "}Risk deduction: {activeJob.current_draft.quality_metrics.risk_penalty_points ?? "—"} points
+                        {" • "}Unknown source IDs: {activeJob.current_draft.quality_metrics.unknown_citation_count ?? 0}
                       </div>
                       <p className="sm:col-span-3 text-[10px] leading-relaxed text-slate-500">{activeJob.current_draft.quality_metrics.scoring_note || "Score reflects draft readiness checks, not a factual-accuracy probability."}</p>
                     </div>
@@ -527,18 +544,24 @@ export default function GitLabContentEnginePage() {
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
                   <div>
                     <h3 className="text-xs font-semibold uppercase text-slate-400 mb-2">Technical Risk &amp; Grounding Flags</h3>
-                    {(activeJob.current_draft.technical_risk_flags || []).length === 0 ? (
-                      <div className="p-2.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-xs text-emerald-300">Hallucination Guard Passed — All claims grounded.</div>
+                    {activeJob.current_draft.quality_metrics?.hallucination_guard_status === "PASSED" && (activeJob.current_draft.technical_risk_flags || []).length === 0 ? (
+                      <div className="p-2.5 rounded bg-emerald-950/60 border border-emerald-700/40 text-xs text-emerald-300">Hallucination guard passed. Curated claims have matching source anchors and no unresolved risk flags.</div>
                     ) : (
-                      <ul className="space-y-2 text-xs text-amber-200">
-                        {activeJob.current_draft.technical_risk_flags.map((flag: string, i: number) => (
-                          <li key={i} className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40">{flag}</li>
+                      <div className="space-y-2">
+                        {(activeJob.current_draft.technical_risk_flags || []).length === 0 && (
+                          <p className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40 text-xs text-amber-200">
+                            Human verification required: the evaluator could not confirm every curated claim against a matching source anchor.
+                          </p>
+                        )}
+                        {(activeJob.current_draft.technical_risk_flags || []).map((flag: string, i: number) => (
+                          <p key={i} className="p-2.5 rounded bg-amber-950/50 border border-amber-700/40 text-xs text-amber-200">{flag}</p>
                         ))}
-                      </ul>
+                      </div>
                     )}
                   </div>
                   <div className="border-t border-slate-800 pt-4 space-y-3">
                     <h3 className="text-xs font-semibold uppercase text-slate-400">Human Approval Gate</h3>
+                    <p className="text-[10px] leading-relaxed text-amber-300">Prototype only: reviewer name and role are submitted by the browser and are not authenticated server-side.</p>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="text" value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
                       <select value={reviewerRole} onChange={(e) => setReviewerRole(e.target.value)} className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white">
@@ -564,6 +587,19 @@ export default function GitLabContentEnginePage() {
                       <button onClick={() => handleExport("markdown")} disabled={loading} className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-white">Export Markdown</button>
                       <button onClick={() => handleExport("gitlab_mr")} disabled={loading} className="py-2 px-3 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-medium text-white flex items-center justify-center gap-1"><GitMerge className="w-3.5 h-3.5" /> GitLab MR</button>
                     </div>
+                    {gitlabMrOutput && (
+                      <div className="p-3 rounded bg-slate-950 border border-emerald-700/50 space-y-2">
+                        <div className="text-[11px] text-emerald-300 font-mono">
+                          GitLab merge request created: #{gitlabMrOutput.merge_request_iid}
+                        </div>
+                        {gitlabMrOutput.merge_request_url && (
+                          <a href={gitlabMrOutput.merge_request_url} target="_blank" rel="noreferrer" className="text-xs text-orange-300 hover:underline">
+                            Open merge request in GitLab
+                          </a>
+                        )}
+                        <div className="text-[10px] text-slate-400">The merge request is open for human review. The application does not merge it automatically.</div>
+                      </div>
+                    )}
                     {exportOutput && (
                       <div className="p-3 rounded bg-slate-950 border border-emerald-700/50 space-y-3">
                         <div className="text-[11px] text-emerald-300 font-mono">

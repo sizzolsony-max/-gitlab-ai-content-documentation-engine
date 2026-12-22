@@ -23,11 +23,21 @@ from backend.schemas import (
 )
 from ai.crew import GitLabMultiAgentEngine
 from data.knowledge_seed import GITLAB_KNOWLEDGE_BASE, DEMO_SCENARIOS
+from backend.gitlab_publisher import GitLabPublishingError, create_documentation_merge_request
 
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./gitlab_content_engine.db")
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+# Render may provide postgres://; SQLAlchemy 2 uses the explicit psycopg 3 dialect.
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+
+_engine_options = {"pool_pre_ping": True}
+if DATABASE_URL.startswith("sqlite"):
+    _engine_options["connect_args"] = {"check_same_thread": False}
+engine = create_engine(DATABASE_URL, **_engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -58,15 +68,23 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="GitLab AI Content & Documentation Engine API",
     version="1.0.0",
-    description="Governed multi-agent content generation, source grounding, human review, and GitLab MR publishing."
+    description="Governed five-stage content workflow, source grounding, human review, and approved export preparation."
 )
 
+# Restrict browser origins instead of combining wildcard CORS with credentials.
+# Set FRONTEND_ORIGINS to a comma-separated allowlist in the deployment environment.
+_default_origins = "https://gitlab-ai-content-documentation-eng-henna.vercel.app,https://gitlab-ai-content-documenta-git-2ac731-sizzolsony-maxs-projects.vercel.app,http://localhost:3000"
+_allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 ai_engine = GitLabMultiAgentEngine()
@@ -210,7 +228,7 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         draft_record = {
             "version": f"v{version_num}",
             "created_at": datetime.utcnow().isoformat() + "Z",
-            "trigger": "full_multi_agent_pipeline",
+            "trigger": "full_five_stage_workflow",
             **draft_output
         }
         versions.append(draft_record)
@@ -220,9 +238,9 @@ def run_agent_workflow(payload: WorkflowRunRequest):
         job.status = JobStatus.IN_REVIEW.value
         _append_audit(
             job,
-            "multi_agent_crew",
+            "five_stage_workflow",
             "DRAFT_GENERATED",
-            f"Generated {draft_record['version']} via 5-agent workflow (Quality: {draft_output['quality_metrics']['overall_quality_score']}%)."
+            f"Generated {draft_record['version']} via five-stage workflow (Quality: {draft_output['quality_metrics']['overall_quality_score']}%)."
         )
         db.commit()
         db.refresh(job)
@@ -380,6 +398,44 @@ def export_approved_content(payload: ExportRequest):
         }
     finally:
         db.close()
+
+@app.post("/api/publish/gitlab-mr")
+def publish_gitlab_merge_request(payload: ExportRequest):
+    """Create a branch, commit the approved document, and open a GitLab merge request."""
+    db = SessionLocal()
+    try:
+        job = db.query(ContentJobModel).filter(ContentJobModel.id == payload.job_id).first()
+        if not job or not job.current_draft_json:
+            raise HTTPException(status_code=404, detail="Content job or draft not found")
+        if job.status != JobStatus.APPROVED.value:
+            raise HTTPException(
+                status_code=403,
+                detail="Governance Gate Blocked Publishing: a human-approved draft is required before creating a GitLab merge request."
+            )
+        draft = json.loads(job.current_draft_json)
+        try:
+            result = create_documentation_merge_request(
+                title=job.title,
+                markdown=_normalize_markdown_export(draft.get("markdown_body", "")),
+                target_path=draft.get("publishing_metadata", {}).get("target_repo_path", ""),
+                job_id=job.id,
+            )
+        except GitLabPublishingError as exc:
+            status_code = 503 if "not configured" in str(exc).lower() else 502
+            raise HTTPException(status_code=status_code, detail=str(exc)) from exc
+
+        _append_audit(
+            job,
+            payload.exported_by,
+            "GITLAB_MERGE_REQUEST_CREATED",
+            f"Created GitLab merge request {result.get('merge_request_iid')} at {result.get('merge_request_url')}.",
+        )
+        db.commit()
+        db.refresh(job)
+        return {**result, "job": _serialize_job(job)}
+    finally:
+        db.close()
+
 
 @app.get("/api/metrics")
 def get_operations_metrics():

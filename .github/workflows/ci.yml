@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, submission/crewai-multi-agent]
   pull_request:
-    branches: [main]
+    branches: [main, submission/crewai-multi-agent]
 
 permissions:
   contents: read
